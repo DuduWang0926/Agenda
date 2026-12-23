@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:agenda/platform/backup_files.dart';
 import 'package:agenda/domain/tasks.dart';
 import 'package:agenda/storage/database.dart';
@@ -320,5 +321,149 @@ void main() {
     expect(find.text('今日日程'), findsOneWidget);
     expect(read().nodes, hasLength(1));
     expect(read().nodes[root]!.fields.title, '整理实习材料');
+  });
+
+  desktopTest('P05 侧栏拖入子项、估时、移动及拉伸', (t) async {
+    await show(t, home: true);
+    final id = await store.createTask(
+      const TaskFields('练习', minutes: 45),
+      parentId: root,
+    );
+    await t.pumpAndSettle();
+    await tap(find.text('日历').first);
+    await tap(find.text('拖入任务'));
+    final from = find.byKey(ValueKey('drag-$id'));
+    final dest = t.getCenter(find.text('09:00').last) + const Offset(150, 0);
+    await t.drag(from, dest - t.getCenter(from));
+    await t.pumpAndSettle();
+    await tap(find.text('保存日程'));
+    final e = read().linked(id).single;
+    expect(e.finishes.difference(e.begins).inMinutes, 45);
+    expect(read().nodes[id]!.fields.planned, '2026-12-23');
+    await t.drag(find.byKey(ValueKey('move-${e.id}')), const Offset(0, 60));
+    await t.pumpAndSettle();
+    final moved = read().linked(id).single;
+    expect(moved.begins.isAfter(e.begins), isTrue);
+    await t.drag(find.byKey(ValueKey('resize-${e.id}')), const Offset(0, 60));
+    await t.pumpAndSettle();
+    expect(read().linked(id).single.finishes.isAfter(moved.finishes), isTrue);
+    await tap(find.text('ICS 与系列'));
+    expect(find.text('打开 ICS 预览'), findsOneWidget);
+  });
+  desktopTest('P05 任务重复与首页折叠', (t) async {
+    await show(t);
+    await store.edit(
+      read().nodes[root]!,
+      const TaskFields('背词', planned: '2026-12-22'),
+    );
+    await t.pumpAndSettle();
+    await tap(detail('重复设置'));
+    await t.enterText(input('总次数（含首期）'), '3');
+    await tap(find.text('开始重复'));
+    await tap(find.text('我的一天'));
+    await tap(find.textContaining('今日 1 次，往期 1 次'));
+    expect(find.text('背词'), findsWidgets);
+  });
+
+  desktopTest('P06 首页超量、手动改期入口、容量、工时和下周排期', (t) async {
+    await show(t, home: true);
+    await store.edit(
+      read().nodes[root]!,
+      const TaskFields(
+        '论文',
+        planned: '2026-12-23',
+        minutes: 240,
+        due: '2026-12-28',
+      ),
+    );
+    await store.saveBlock(
+      Block(
+        '写作',
+        '2026-12-23 10:00',
+        '2026-12-23 12:00',
+        zone: 'Asia/Shanghai',
+        taskId: root,
+      ),
+    );
+    await store.createTask(
+      const TaskFields('作业', planned: '2026-12-23', minutes: 180),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('预计专注 5 小时 / 容量 4 小时 30 分钟'), findsOneWidget);
+    await tap(find.textContaining('超出 30 分钟'));
+    await tap(find.textContaining('作业 · 3 小时'));
+    await tap(find.text('取消'));
+    expect(read().nodes[root]!.fields.planned, '2026-12-23');
+    await tap(find.text('收件箱').first);
+    await tap(find.text('论文').first);
+    await tap(detail('记录投入'));
+    await t.enterText(input('实际分钟'), '45');
+    await tap(find.text('保存投入'));
+    expect(read().actual(root), 45);
+    await tap(detail('前置任务'));
+    await tap(find.textContaining('收件箱 / 作业').last);
+    expect(read().waiting(root), hasLength(1));
+    await tap(find.text('统计'));
+    expect(find.textContaining('45 分钟 · 100%'), findsOneWidget);
+    await tap(find.text('日回顾'));
+    expect(find.text('2 小时'), findsWidgets);
+    await tap(find.text('周回顾'));
+    await tap(find.text('排到下周').first);
+    expect(
+      t.widget<TextField>(input('开始')).controller!.text,
+      '2026-12-28 09:00',
+    );
+    await tap(find.text('取消'));
+    await tap(find.text('设置'));
+    await tap(find.text('调整执行设置'));
+    await t.enterText(input('每日专注容量（分钟）'), '300');
+    await tap(find.text('保存执行设置'));
+    expect(read().routine.capacity, 300);
+  });
+  desktopTest('P06 快捷录入、权限提示、系统通知和稍后提醒', (t) async {
+    const channel = MethodChannel('agenda/desktop');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'configure' ? 2 : true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await show(t, home: true);
+    expect(calls.first.arguments, '0Ctrl+Alt+T');
+    final captured = messenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('capture')),
+      (_) {},
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '快捷输入');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    await captured;
+    expect(
+      read().nodes.values.any(
+        (n) => n.fields.title == '快捷输入' && n.listId == read().inbox.id,
+      ),
+      isTrue,
+    );
+    await store.setRoutine(
+      const Routine(enabled: true, key: 'Ctrl+Shift+F', clock: '08:01'),
+    );
+    await t.pumpAndSettle();
+    expect(calls.last.arguments, '1Ctrl+Shift+F');
+    expect(find.textContaining('系统通知可能受限'), findsWidgets);
+    now = now.add(const Duration(minutes: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(calls.last.method, 'notify');
+    await tap(find.byTooltip('提醒中心'));
+    await tap(find.byTooltip('稍后或关闭'));
+    await tap(find.text('5 分钟后提醒'));
+    await tap(find.text('返回'));
+    now = now.add(const Duration(minutes: 5));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(calls.where((c) => c.method == 'notify'), hasLength(2));
   });
 }

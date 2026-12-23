@@ -254,6 +254,11 @@ void main() {
       "DELETE FROM changes WHERE entity_type='settings'",
     );
     final logs = await db.select(db.changes).get();
+    await db.customStatement('DROP TABLE task_edges');
+    await db.customStatement('DROP TABLE work_logs');
+    await db.customStatement('DROP TABLE routines');
+    await db.customStatement('DROP TABLE alarm_marks');
+    await db.customStatement('DROP TABLE cycles');
     await db.customStatement('PRAGMA user_version=2');
     await reopen();
     final next = store.db;

@@ -10,6 +10,8 @@ import '../domain/tasks.dart';
 import 'database.dart';
 part 'schedule.dart';
 part 'backup.dart';
+part 'cycles.dart';
+part 'execution.dart';
 
 extension on Task {
   TaskNode get node => TaskNode(
@@ -65,7 +67,17 @@ class _Snapshot {
     this.events = const [],
     this.calendars = const [PlannerCalendar.personal],
     this.blocks = const {},
+    this.series = const [],
+    this.routine = const Routine(),
+    this.requirements = const {},
+    this.efforts = const [],
+    this.marks = const {},
   });
+  final Routine routine;
+  final Map<String, Set<String>> requirements;
+  final List<Effort> efforts;
+  final Map<String, Mark> marks;
+  final List<Series> series;
   final DaySettings settings;
   final List<Countdown> events;
   final List<PlannerCalendar> calendars;
@@ -86,6 +98,11 @@ class _Snapshot {
         ),
     tasks.values.map((t) => t.node),
     settings: settings,
+    series: series,
+    routine: routine,
+    requirements: requirements,
+    efforts: efforts,
+    marks: marks,
     countdowns: events,
     blocks: blocks,
     calendars: calendars,
@@ -114,6 +131,49 @@ class _Snapshot {
 }
 
 class LocalInbox implements TaskStore {
+  @override
+  Future<void> require(String target, String prerequisite, bool enabled) =>
+      db.transaction(() => _edge(target, prerequisite, enabled));
+  @override
+  Future<void> logMinutes(String task, int minutes, DateTime at) =>
+      db.transaction(() => _work(task, minutes, at));
+  @override
+  Future<void> removeEffort(String id) =>
+      db.transaction(() => _removeEffort(id));
+  @override
+  Future<void> setRoutine(Routine value) =>
+      db.transaction(() => _setRoutine(value));
+  @override
+  Future<List<AlertItem>> claimAlerts() => db.transaction(_claim);
+  @override
+  Future<void> snooze(AlertItem item, int minutes) =>
+      db.transaction(() => _snooze(item, minutes));
+  @override
+  Future<Review> review(String start, int length) =>
+      db.transaction(() => _review(start, length));
+
+  @override
+  Future<void> reviseRule(String series, Rule rule) =>
+      db.transaction(() => _reviseRule(series, rule));
+  @override
+  Future<void> repeat(String id, Rule rule) =>
+      db.transaction(() => _repeat(id, rule));
+  @override
+  Future<void> expand(String through) => db.transaction(() => _expand(through));
+  @override
+  Future<void> control(String series, String action, {String? member}) =>
+      db.transaction(() => _control(series, action, member));
+  @override
+  Future<void> importSeries(
+    List<Series> items,
+    String source,
+    String calendar, {
+    bool update = false,
+    String? feedId,
+  }) => db.transaction(() => _import(items, source, calendar, update, feedId));
+  @override
+  Future<String> subscribe(String url, String calendar) =>
+      db.transaction(() => _subscribe(url, calendar));
   LocalInbox(this.db, {required this.now, required this.newId});
   final AgendaDatabase db;
   final Clock now;
@@ -126,10 +186,16 @@ class LocalInbox implements TaskStore {
   Future<String> saveCalendar(PlannerCalendar calendar) =>
       db.transaction(() => _calendar(calendar));
   @override
-  Future<String> saveBlock(Block block, {bool syncPlan = false}) =>
-      db.transaction(() => _schedule(block, syncPlan));
+  Future<String> saveBlock(
+    Block block, {
+    bool syncPlan = false,
+    Scope scope = Scope.once,
+  }) => db.transaction(() => _changeEvent(block, syncPlan, scope, false));
   @override
-  Future<void> removeBlock(Block block) => db.transaction(() => _remove(block));
+  Future<void> removeBlock(Block block, {Scope scope = Scope.once}) =>
+      db.transaction(() async {
+        await _changeEvent(block, false, scope, true);
+      });
   @override
   Future<String> backup() => db.transaction(_export);
   @override
@@ -164,6 +230,7 @@ class LocalInbox implements TaskStore {
     });
     _deviceId = ids.$1;
     _listId = ids.$2;
+    await expand(shiftDate(calendarDay(now()), 65));
   }
 
   Future<_Snapshot> _read({bool dashboard = false}) async {
@@ -177,8 +244,36 @@ class LocalInbox implements TaskStore {
     final events = await db.select(db.milestones).get();
     final planners = await db.select(db.planners).get();
     final appointments = await db.select(db.appointments).get();
+    final series = await _series();
+    final hidden = {
+      for (final s in series)
+        for (final e in s.members.entries)
+          if (s.hidden(e.key)) e.value,
+    };
     return _Snapshot(
       lists,
+      series: series,
+      routine: await _routine(),
+      requirements: await _requirements(),
+      efforts: [
+        for (final e in await db.select(db.workLogs).get())
+          if (!e.deleted)
+            (
+              id: e.id,
+              task: e.taskId,
+              project: e.projectId,
+              minutes: e.minutes,
+              at: DateTime.fromMicrosecondsSinceEpoch(
+                e.occurredUs,
+                isUtc: true,
+              ),
+            ),
+      ],
+      marks: {
+        for (final m in await db.select(db.alarmMarks).get())
+          if (!m.deleted)
+            m.id: (fingerprint: m.fingerprint, snoozeUs: m.snoozeUs),
+      },
       calendars: [
         if (!planners.any((c) => c.id == 'personal')) PlannerCalendar.personal,
         for (final c in planners)
@@ -193,7 +288,7 @@ class LocalInbox implements TaskStore {
       ],
       blocks: {
         for (final e in appointments)
-          if (!e.deleted) e.id: e.block,
+          if (!e.deleted && !hidden.contains(e.id)) e.id: e.block,
       },
       map,
       settings: p == null || p.deleted
@@ -231,6 +326,11 @@ class LocalInbox implements TaskStore {
       .customSelect(
         'SELECT 1',
         readsFrom: {
+          db.cycles,
+          db.alarmMarks,
+          db.routines,
+          db.taskEdges,
+          db.workLogs,
           db.planners,
           db.appointments,
           db.taskLists,
@@ -312,6 +412,7 @@ class LocalInbox implements TaskStore {
     );
     await db.into(db.preferences).insertOnConflictUpdate(next);
     await _log('settings', before?.toJson(), next.toJson());
+    await _expand(calendarDay(settings.local(now())));
   });
 
   @override
@@ -505,17 +606,19 @@ class LocalInbox implements TaskStore {
   });
 
   @override
-  Future<void> edit(TaskNode node, TaskFields fields) => db.transaction(
-    () async {
-      fields.validate();
-      final snapshot = await _read();
-      final task = snapshot.tasks[node.id]!;
-      if (task.version != node.version || !snapshot.board.isActive(task.node)) {
-        throw StateError('任务已变更，请重新打开后编辑');
-      }
-      await _save(task, task.applyFields(fields));
-    },
-  );
+  Future<void> edit(
+    TaskNode node,
+    TaskFields fields, {
+    Scope scope = Scope.once,
+  }) => db.transaction(() async {
+    fields.validate();
+    final snapshot = await _read();
+    final task = snapshot.tasks[node.id]!;
+    if (task.version != node.version || !snapshot.board.isActive(task.node)) {
+      throw StateError('任务已变更，请重新打开后编辑');
+    }
+    await _editTask(task, fields, scope);
+  });
 
   @override
   Future<void> move(String id, String listId, String? parentId) =>
@@ -646,7 +749,7 @@ class LocalInbox implements TaskStore {
             DateTime.fromMicrosecondsSinceEpoch(stamp, isUtc: true),
             schedule.settings,
           )) {
-            await _remove(e);
+            await _changeEvent(e, false, Scope.once, true);
           }
         }
       }

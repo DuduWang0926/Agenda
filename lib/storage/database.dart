@@ -107,6 +107,37 @@ class Milestones extends Table with SyncColumns {
   IntColumn get archivedUs => integer().nullable()();
 }
 
+class Cycles extends Table with SyncColumns {
+  TextColumn get payload => text()();
+}
+
+class TaskEdges extends Table with SyncColumns {
+  TextColumn get target => text().references(Tasks, #id)();
+  @ReferenceName('dependentEdges')
+  TextColumn get prerequisite => text().references(Tasks, #id)();
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {target, prerequisite},
+  ];
+}
+
+class WorkLogs extends Table with SyncColumns {
+  TextColumn get taskId => text().references(Tasks, #id)();
+  TextColumn get projectId => text().references(TaskLists, #id)();
+  IntColumn get occurredUs => integer()();
+  IntColumn get minutes => integer()();
+}
+
+@DataClassName('RoutineRow')
+class Routines extends Table with SyncColumns {
+  TextColumn get payload => text()();
+}
+
+class AlarmMarks extends Table with SyncColumns {
+  TextColumn get fingerprint => text()();
+  IntColumn get snoozeUs => integer().nullable()();
+}
+
 @DriftDatabase(
   tables: [
     LocalMetadata,
@@ -117,19 +148,24 @@ class Milestones extends Table with SyncColumns {
     Planners,
     Appointments,
     Milestones,
+    Cycles,
+    TaskEdges,
+    WorkLogs,
+    Routines,
+    AlarmMarks,
   ],
 )
 class AgendaDatabase extends _$AgendaDatabase {
   AgendaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from < 1 || from > 3 || to != 4) {
+      if (from < 1 || from > 5 || to != 6) {
         throw UnsupportedError('不支持数据库版本迁移 $from → $to');
       }
       await transaction(() async {
@@ -166,18 +202,25 @@ class AgendaDatabase extends _$AgendaDatabase {
           UPDATE tasks SET position = (SELECT n FROM ranked WHERE ranked.id = tasks.id)
         ''');
         }
-        await m.createTable(planners);
-        await m.createTable(appointments);
-        if (from < 3) {
-          await m.createTable(preferences);
-          await m.createTable(milestones);
-        } else {
-          await m.addColumn(preferences, preferences.scale);
-          await m.addColumn(preferences, preferences.showDue);
-          await m.addColumn(milestones, milestones.eventId);
+        if (from < 4) {
+          await m.createTable(planners);
+          await m.createTable(appointments);
+          if (from < 3) {
+            await m.createTable(preferences);
+            await m.createTable(milestones);
+          } else {
+            await m.addColumn(preferences, preferences.scale);
+            await m.addColumn(preferences, preferences.showDue);
+            await m.addColumn(milestones, milestones.eventId);
+          }
         }
+        if (from < 5) await m.createTable(cycles);
+        await m.createTable(taskEdges);
+        await m.createTable(workLogs);
+        await m.createTable(routines);
+        await m.createTable(alarmMarks);
         // Record the version atomically with the ALTERs even on process exit.
-        await customStatement('PRAGMA user_version = 4');
+        await customStatement('PRAGMA user_version = 6');
       });
     },
     beforeOpen: (_) async {

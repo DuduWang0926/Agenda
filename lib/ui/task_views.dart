@@ -6,6 +6,10 @@ import '../domain/tasks.dart';
 import 'navigation.dart';
 
 enum Command {
+  depends('前置任务', Icons.account_tree_outlined),
+  work('记录投入', Icons.timer_outlined),
+  alerts('提醒', Icons.notifications_none),
+  repeat('重复设置', Icons.repeat),
   schedule('添加排期', Icons.more_time),
   today('加入今天', Icons.today),
   plan('重新安排', Icons.date_range),
@@ -34,6 +38,9 @@ List<Command> commands(Board board, TaskNode node) => [
   if (board.isActive(node)) ...[
     Command.edit,
     Command.schedule,
+    Command.repeat,
+    Command.depends,
+    Command.alerts,
     Command.today,
     Command.plan,
     if (node.fields.planned != null) Command.clear,
@@ -47,6 +54,7 @@ List<Command> commands(Board board, TaskNode node) => [
   if (node.stage == Stage.done) Command.undo,
   if (node.stage == Stage.trash || node.stage == Stage.archived)
     Command.restore,
+  if (node.stage != Stage.trash) Command.work,
   Command.history,
   Command.expand,
   if (node.stage != Stage.trash && !board.lists[node.listId]!.archived)
@@ -87,6 +95,8 @@ class TaskRow extends StatelessWidget {
     final n = row.node, f = n.fields, p = board.progress(n.id);
     final warnings = f.conflicts(board.nodes[n.parentId]?.fields);
     final subtitle = [
+      if (board.waiting(n.id).isNotEmpty)
+        '等待中 · ${board.waiting(n.id).length} 个前置任务',
       ?hint,
       if (showList) board.lists[n.listId]!.name,
       if (f.planned != null) '计划 ${f.planned}',
@@ -293,7 +303,7 @@ class TaskDetail extends StatelessWidget {
       label: Text(c.label),
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 80),
       children: [
         Row(
           children: [
@@ -328,6 +338,19 @@ class TaskDetail extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
+        if (board.waiting(node.id).isNotEmpty)
+          Text(
+            '等待中 · ${board.waiting(node.id).map((id) => board.nodes[id]!.fields.title).join("、")}',
+            style: const TextStyle(color: warning),
+          ),
+        if (node.stage != Stage.trash)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              button(Command.work),
+              Text('实际 ${board.actual(node.id)} 分钟', style: small),
+            ],
+          ),
         if (progress != null) ...[
           Text('子任务进度  ${progressLabel(progress)}', style: small),
           const SizedBox(height: 6),
@@ -338,7 +361,15 @@ class TaskDetail extends StatelessWidget {
           ),
         ],
         if (active)
-          Wrap(children: [button(Command.child), button(Command.move)]),
+          Wrap(
+            children: [
+              button(Command.child),
+              button(Command.move),
+              button(Command.repeat),
+              button(Command.depends),
+              button(Command.alerts),
+            ],
+          ),
         if (active)
           Align(
             alignment: Alignment.centerLeft,

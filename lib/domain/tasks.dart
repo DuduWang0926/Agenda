@@ -3,6 +3,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'inbox.dart';
 
 part 'tree.dart';
+part 'repeat.dart';
+part 'execution.dart';
 part 'day.dart';
 part 'calendar.dart';
 
@@ -193,9 +195,32 @@ typedef HistoryItem = ({
 });
 
 abstract interface class TaskStore implements Inbox {
+  Future<void> require(String target, String prerequisite, bool enabled);
+  Future<void> logMinutes(String task, int minutes, DateTime at);
+  Future<void> removeEffort(String id);
+  Future<void> setRoutine(Routine value);
+  Future<List<AlertItem>> claimAlerts();
+  Future<void> snooze(AlertItem item, int minutes);
+  Future<Review> review(String start, int length);
+  Future<void> reviseRule(String series, Rule rule);
+  Future<void> repeat(String id, Rule rule);
+  Future<void> expand(String through);
+  Future<void> control(String series, String action, {String? member});
+  Future<void> importSeries(
+    List<Series> items,
+    String source,
+    String calendar, {
+    bool update = false,
+    String? feedId,
+  });
+  Future<String> subscribe(String url, String calendar);
   Future<String> saveCalendar(PlannerCalendar calendar);
-  Future<String> saveBlock(Block block, {bool syncPlan = false});
-  Future<void> removeBlock(Block block);
+  Future<String> saveBlock(
+    Block block, {
+    bool syncPlan = false,
+    Scope scope = Scope.once,
+  });
+  Future<void> removeBlock(Block block, {Scope scope = Scope.once});
   Future<String> backup();
   Future<Map<String, int>> preview(String data);
   Future<void> restore(String data);
@@ -207,7 +232,11 @@ abstract interface class TaskStore implements Inbox {
     String? listId,
     String? parentId,
   });
-  Future<void> edit(TaskNode node, TaskFields fields);
+  Future<void> edit(
+    TaskNode node,
+    TaskFields fields, {
+    Scope scope = Scope.once,
+  });
   Future<void> move(String id, String listId, String? parentId);
   Future<void> reorder(String id, int direction);
   Future<void> changeState(

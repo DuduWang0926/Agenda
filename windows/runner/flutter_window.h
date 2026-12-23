@@ -5,6 +5,9 @@
 #include <flutter/flutter_view_controller.h>
 
 #include <memory>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+#include <shellapi.h>
 
 #include "win32_window.h"
 
@@ -23,6 +26,13 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> desktop_;
+  NOTIFYICONDATAW tray_{};
+  bool installed_ = false;
+  bool reminders_ = false;
+  bool InstallTray();
+  void Activate(const char* action);
+
   // The project to run.
   flutter::DartProject project_;
 

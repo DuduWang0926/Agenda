@@ -10,12 +10,31 @@ class Board {
     this.countdowns = const [],
     this.calendars = const [PlannerCalendar.personal],
     this.blocks = const {},
+    this.series = const [],
+    this.routine = const Routine(),
+    this.requirements = const {},
+    this.efforts = const [],
+    this.marks = const {},
   }) : lists = {for (final list in projects) list.id: list},
        nodes = {for (final task in tasks) task.id: task} {
     for (final node in nodes.values) {
       (children[node.parentId] ??= []).add(node);
     }
   }
+  final Routine routine;
+  final Map<String, Set<String>> requirements;
+  final List<Effort> efforts;
+  final Map<String, Mark> marks;
+  final List<Series> series;
+  late final membership = {
+    for (final s in series)
+      for (final id in s.members.values) id: s,
+  };
+  late final hidden = {
+    for (final s in series)
+      for (final e in s.members.entries)
+        if (s.hidden(e.key)) e.value,
+  };
   final DaySettings settings;
   final List<PlannerCalendar> calendars;
   final Map<String, Block> blocks;
@@ -27,7 +46,9 @@ class Board {
   Project get inbox => lists.values.singleWhere((l) => l.inbox);
 
   bool isActive(TaskNode n) =>
-      n.stage == Stage.active && !lists[n.listId]!.archived;
+      !hidden.contains(n.id) &&
+      n.stage == Stage.active &&
+      !lists[n.listId]!.archived;
 
   List<TaskNode> ancestors(String id) {
     final result = <TaskNode>[];
@@ -78,7 +99,7 @@ class Board {
       for (final node in subtree(id).toList().reversed) {
         final kids = children[node.id] ?? const [];
         var done = 0, total = 0;
-        if (node.stage != Stage.trash) {
+        if (!hidden.contains(node.id) && node.stage != Stage.trash) {
           if (kids.isEmpty) {
             if (node.stage != Stage.archived) total = 1;
             if (node.stage == Stage.done) done = 1;

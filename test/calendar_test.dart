@@ -217,6 +217,11 @@ void main() {
       'ALTER TABLE preferences DROP COLUMN show_due',
       'DROP TABLE appointments',
       'DROP TABLE planners',
+      'DROP TABLE task_edges',
+      'DROP TABLE work_logs',
+      'DROP TABLE routines',
+      'DROP TABLE alarm_marks',
+      'DROP TABLE cycles',
       'PRAGMA user_version=3',
     ]) {
       await db.customStatement(sql);

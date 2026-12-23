@@ -21,6 +21,7 @@ enum Section {
   settings,
   smart,
   calendar,
+  review,
 }
 
 const sectionNames = [
@@ -34,6 +35,7 @@ const sectionNames = [
   '设置',
   '智能列表',
   '日历',
+  '统计',
 ];
 const filterNames = [
   '今日任务',
@@ -208,7 +210,7 @@ class SideNavigation extends StatelessWidget {
                   ),
               ],
             ),
-            entry(Icons.bar_chart_rounded, '统计'),
+            entry(Icons.bar_chart_rounded, '统计', page: Section.review),
             const Divider(height: 24, color: line),
             Padding(
               padding: const EdgeInsets.only(left: 12),

@@ -47,6 +47,34 @@ extension _Scheduling on _WorkspaceState {
     TaskNode? task,
     DateTime? start,
   }) async {
+    if (existing != null && board.membership[existing.id]?.feed == true) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(existing.title),
+          content: Text(
+            [
+              '订阅日程 · 只读',
+              existing.label(board.settings),
+              existing.zone,
+              existing.location,
+              existing.notes,
+            ].join('\n'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => sourceAlerts(existing.id!, [Signal.event]),
+              child: const Text('本机提醒'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('关闭'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -180,12 +208,23 @@ class _BlockFormState extends State<_BlockForm> {
     if (busy) return;
     setState(() => busy = true);
     try {
+      final scope = old != null && w.board.membership.containsKey(old!.id)
+          ? await chooseScope(context)
+          : Scope.once;
+      if (!mounted || scope == null) return;
       if (remove) {
-        if (!await confirm(context, '删除日程', '只删除这个时间块，保留关联任务和其他日程。', '删除') ||
+        if (!await confirm(
+              context,
+              '删除日程',
+              scope == Scope.once
+                  ? '只删除这个时间块，保留关联任务和其他日程。'
+                  : '删除选定范围的日程，保留关联任务。',
+              '删除',
+            ) ||
             !mounted) {
           return;
         }
-        await w.store.removeBlock(old!);
+        await w.store.removeBlock(old!, scope: scope);
       } else {
         final block = Block(
           title,
@@ -201,7 +240,7 @@ class _BlockFormState extends State<_BlockForm> {
           notes: notes,
           color: color,
         );
-        await w.store.saveBlock(block, syncPlan: sync);
+        await w.store.saveBlock(block, syncPlan: sync, scope: scope);
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -291,6 +330,27 @@ class _BlockFormState extends State<_BlockForm> {
                 ],
                 onChanged: (v) => cal = v!,
               ),
+              if (old != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await w.repeatPanel(
+                        old!.id!,
+                        old!.start.substring(0, 10),
+                      );
+                      if (context.mounted) Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.repeat),
+                    label: const Text('重复设置 · 使用已保存的日程'),
+                  ),
+                ),
+              if (old != null)
+                TextButton.icon(
+                  onPressed: () => w.sourceAlerts(old!.id!, [Signal.event]),
+                  icon: const Icon(Icons.notifications_none),
+                  label: const Text('本次日程提醒'),
+                ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('全天'),

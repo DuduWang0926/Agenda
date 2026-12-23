@@ -30,12 +30,22 @@ extension _Dashboard on _WorkspaceState {
   }
 
   Widget dashboard() {
+    if (section == Section.review) {
+      return _ReviewPanel(workspace: this, source: board, today: day.today);
+    }
     if (section == Section.calendar) return _Planner(workspace: this);
     if (section == Section.settings) {
       return _DaySettingsForm(
         settings: board.settings,
         save: store.configure,
-        backups: backupPanel(),
+        backups: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            backupPanel(),
+            const Divider(height: 36),
+            routineSettings(),
+          ],
+        ),
       );
     }
     final home = section == Section.home;
@@ -90,7 +100,33 @@ extension _Dashboard on _WorkspaceState {
         nodes.length,
         danger: key == Filter.overdue && nodes.isNotEmpty,
       );
+      final grouped = <String>{};
       for (final n in nodes) {
+        final series = board.membership[n.id];
+        if (key == Filter.today && series != null) {
+          final group = nodes.where((v) => board.membership[v.id] == series);
+          if (group.length > 1) {
+            final expanded = openSeries.contains(series.id);
+            if (grouped.add(series.id)) {
+              final today = group
+                  .where((v) => v.fields.planned == day.today)
+                  .length;
+              widgets.add(
+                ListTile(
+                  leading: Icon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                  ),
+                  title: Text(
+                    '${n.fields.title} · 今日 $today 次，往期 ${group.length - today} 次',
+                  ),
+                  onTap: () => toggleSeries(series.id),
+                ),
+              );
+            }
+            if (!expanded) continue;
+          }
+        }
+
         final f = n.fields;
         final hint = switch (key) {
           Filter.today =>
@@ -116,6 +152,7 @@ extension _Dashboard on _WorkspaceState {
     }
 
     if (home) {
+      final load = day.load;
       widgets.add(Composer(add: store.add, onSaved: () => notify('已添加到收件箱')));
       widgets.add(
         Container(
@@ -140,6 +177,20 @@ extension _Dashboard on _WorkspaceState {
                 '今日已完成 ${day.completed} 项',
                 style: const TextStyle(color: accent),
               ),
+              Text(
+                '预计专注 ${durationText(load.minutes)} / 容量 ${durationText(load.capacity)}',
+                style: const TextStyle(color: ink, fontWeight: FontWeight.bold),
+              ),
+              if (load.missing.isNotEmpty)
+                Text('缺估时 ${load.missing.length} 项', style: small),
+              if (load.over > 0)
+                TextButton(
+                  onPressed: () => adjustLoad(load),
+                  child: Text(
+                    '超出 ${durationText(load.over)} · 重新安排',
+                    style: const TextStyle(color: warning),
+                  ),
+                ),
               Text(
                 board.settings.zone.isEmpty ? '本机时区' : board.settings.zone,
                 style: small,
@@ -259,6 +310,7 @@ extension _Dashboard on _WorkspaceState {
         overflow: TextOverflow.ellipsis,
       ),
       onTap: () => editEvent(item),
+      onLongPress: () => sourceAlerts(item.id!, [Signal.countdown]),
       trailing: IconButton(
         tooltip: item.archived ? '恢复倒数日' : '归档倒数日',
         icon: Icon(

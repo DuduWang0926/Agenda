@@ -2,6 +2,8 @@
 
 import ctypes as c
 import os
+import json
+from datetime import datetime, timezone
 from pathlib import Path
 import shutil
 import sqlite3
@@ -155,6 +157,11 @@ def running(exe, sid, root):
         if windows and win32gui.IsWindow(windows[0]):
             win32gui.PostMessage(windows[0], 0x10, 0, 0)  # WM_CLOSE
         try:
+            # With notifications enabled the first close hides the window.
+            if (kernel.WaitForSingleObject(handle, 500) != 0 and windows
+                    and win32gui.IsWindow(windows[0])
+                    and not win32gui.IsWindowVisible(windows[0])):
+                win32gui.PostMessage(windows[0], 0x10, 0, 0)
             if kernel.WaitForSingleObject(handle, 5000) != 0:
                 kernel.TerminateProcess(handle, 1)
                 kernel.WaitForSingleObject(handle, 5000)
@@ -167,7 +174,7 @@ def read(db):
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
         assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         return {t: conn.execute(f"SELECT * FROM {t}").fetchall()
-                for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments"]}
+                for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments", "cycles", "task_edges", "work_logs", "routines", "alarm_marks"]}
 
 
 def run(folder, sid):
@@ -233,6 +240,54 @@ def run(folder, sid):
         assert read(db) == saved
     assert read(db) == saved
     print("PASS: task", saved["tasks"][0][0], "device", saved["local_metadata"][0][1])
+    execution_smoke(db, exe, sid)
+
+
+def execution_smoke(db, exe, sid):
+    # Seed only this test's private, closed SQLite database. Use UTC so the
+    # machine's daylight-saving and display settings cannot change the fixture.
+    while datetime.now(timezone.utc).second >= 50:
+        time.sleep(0.5)
+    now = datetime.now(timezone.utc)
+    task = read(db)["tasks"][0][0]
+    config = dict(enabled=True, clock="09:00", capacity=270, advance=0,
+                  key="Ctrl+Alt+T", disabled=[], overrides={})
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("UPDATE tasks SET due=?, due_time=?, zone='UTC' WHERE id=?",
+                     (now.strftime("%Y-%m-%d"), now.strftime("%H:%M"), task))
+        conn.execute("INSERT INTO routines (id, created_us, updated_us, version, "
+                     "modified_by, deleted, payload) VALUES ('routine',1,1,1,'smoke',0,?)",
+                     (json.dumps(config),))
+        conn.commit()
+    with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root) as window:
+        for _ in range(25):
+            if read(db)["alarm_marks"]:
+                break
+            time.sleep(0.2)
+        assert [row[0] for row in read(db)["alarm_marks"]] == ["due:" + task]
+        time.sleep(0.3)
+        screenshot(window, "reminder")
+        # Deliver the Windows message only to this process. No global key
+        # injection and no typing into another foreground application.
+        win32gui.PostMessage(window, 0x312, 1001, (ord("T") << 16) | 3)
+        time.sleep(0.8)
+        screenshot(window, "capture")
+        view = win32gui.GetWindow(window, 5)
+        for ch in "快捷测试":
+            c.windll.user32.SendMessageW(view, 0x102, ord(ch), 1)
+        time.sleep(0.3)
+        win32gui.PostMessage(view, 0x100, 13, 0x001C0001)
+        win32gui.PostMessage(view, 0x101, 13, 0xC01C0001)
+        time.sleep(0.9)
+        screenshot(window, "captured")
+        rows = read(db)["tasks"]
+        assert len(rows) == 2 and any("快捷测试" in row for row in rows), rows
+    with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root):
+        data = read(db)
+        assert len(data["tasks"]) == 2
+        assert len(data["alarm_marks"]) == 1
+        assert len([row for row in data["changes"] if row[1] == "alarm"]) == 1
+    print("PASS: offline due alert, hotkey message, capture and restart")
 
 
 if __name__ == "__main__":

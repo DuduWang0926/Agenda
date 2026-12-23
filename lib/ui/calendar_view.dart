@@ -12,6 +12,7 @@ class _PlannerState extends State<_Planner> {
   _WorkspaceState get w => widget.workspace;
   Board get board => w.board;
   DayView get day => w.day;
+  bool sidebar = false;
   int mode = 0;
   DateTime? selected;
   DateTime get date => widget.home ? day.date : selected ?? day.date;
@@ -32,6 +33,7 @@ class _PlannerState extends State<_Planner> {
   }
 
   void jump(DateTime? value, {int? view}) {
+    w.extendRange(value ?? day.date);
     setState(() {
       selected = value;
       mode = view ?? mode;
@@ -204,6 +206,17 @@ class _PlannerState extends State<_Planner> {
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('新建日程'),
                     ),
+                    TextButton.icon(
+                      onPressed: w.exchange,
+                      icon: const Icon(Icons.sync_alt),
+                      label: const Text('ICS 与系列'),
+                    ),
+                    if (mode < 2)
+                      TextButton.icon(
+                        onPressed: () => setState(() => sidebar = !sidebar),
+                        icon: const Icon(Icons.view_sidebar_outlined),
+                        label: const Text('拖入任务'),
+                      ),
                   ],
                 ),
                 Wrap(
@@ -256,7 +269,42 @@ class _PlannerState extends State<_Planner> {
           child: switch (mode) {
             2 => month(),
             3 => agenda(),
-            _ => timeline(dates),
+            _ => Row(
+              children: [
+                if (sidebar)
+                  SizedBox(
+                    width: 180,
+                    child: ListView(
+                      primary: false,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: Text('拖入时间轴 · 15 分钟一格', style: small),
+                        ),
+                        for (final n in board.nodes.values.where(
+                          board.isActive,
+                        ))
+                          Draggable<Object>(
+                            data: n,
+                            dragAnchorStrategy: pointerDragAnchorStrategy,
+                            feedback: feedback(n.fields.title),
+                            child: ListTile(
+                              key: ValueKey('drag-${n.id}'),
+                              leading: const Icon(Icons.drag_indicator),
+                              title: Text(n.fields.title),
+                              subtitle: Text(
+                                '${n.fields.minutes ?? 60} 分钟 · ${board.path(n.id)}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                Expanded(child: timeline(dates)),
+              ],
+            ),
           },
         ),
       ],
@@ -469,47 +517,74 @@ class _PlannerState extends State<_Planner> {
                             for (var i = 0; i < keys.length; i++)
                               SizedBox(
                                 width: cell,
-                                child: Stack(
-                                  children: [
-                                    for (var h = 0; h < 24; h++)
-                                      Positioned(
-                                        left: 0,
-                                        right: 0,
-                                        top: h * 60.0,
-                                        height: 60,
-                                        child: InkWell(
-                                          onTap: () => w.editBlock(
-                                            start: dates[i].add(
-                                              Duration(hours: h),
+                                child: DragTarget<Object>(
+                                  builder: (ctx, candidates, _) => Stack(
+                                    children: [
+                                      for (var h = 0; h < 24; h++)
+                                        Positioned(
+                                          left: 0,
+                                          right: 0,
+                                          top: h * 60.0,
+                                          height: 60,
+                                          child: InkWell(
+                                            onTap: () => w.editBlock(
+                                              start: dates[i].add(
+                                                Duration(hours: h),
+                                              ),
                                             ),
-                                          ),
-                                          child: Container(
-                                            decoration: const BoxDecoration(
-                                              border: Border(
-                                                top: BorderSide(color: line),
-                                                left: BorderSide(color: line),
+                                            child: Container(
+                                              decoration: const BoxDecoration(
+                                                border: Border(
+                                                  top: BorderSide(color: line),
+                                                  left: BorderSide(color: line),
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    for (final lane in board.lanes(keys[i]))
-                                      tile(lane, cell),
-                                    if (keys[i] == day.today)
-                                      Positioned(
-                                        top:
-                                            day.local(day.now).hour * 60.0 +
-                                            day.local(day.now).minute,
-                                        left: 0,
-                                        right: 0,
-                                        child: const IgnorePointer(
-                                          child: Divider(
-                                            height: 1,
-                                            color: warning,
+                                      for (final lane in board.lanes(keys[i]))
+                                        tile(lane, cell),
+                                      if (keys[i] == day.today)
+                                        Positioned(
+                                          top:
+                                              day.local(day.now).hour * 60.0 +
+                                              day.local(day.now).minute,
+                                          left: 0,
+                                          right: 0,
+                                          child: const IgnorePointer(
+                                            child: Divider(
+                                              height: 1,
+                                              color: warning,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                      if (candidates.isNotEmpty)
+                                        const Positioned.fill(
+                                          child: IgnorePointer(
+                                            child: ColoredBox(
+                                              color: Color(0x10096d62),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  onAcceptWithDetails: (details) {
+                                    final box =
+                                        targets[i].currentContext!
+                                                .findRenderObject()
+                                            as RenderBox;
+                                    final minutes =
+                                        (box.globalToLocal(details.offset).dy /
+                                                15)
+                                            .round()
+                                            .clamp(0, 95) *
+                                        15;
+                                    drop(
+                                      details.data,
+                                      dates[i].add(Duration(minutes: minutes)),
+                                    );
+                                  },
+                                  key: targets[i],
                                 ),
                               ),
                           ],
@@ -526,6 +601,51 @@ class _PlannerState extends State<_Planner> {
     },
   );
 
+  final targets = List.generate(7, (_) => GlobalKey());
+  Widget feedback(String label) => Material(
+    elevation: 4,
+    color: mint,
+    child: Padding(
+      padding: const EdgeInsets.all(8),
+      child: Text(label, style: const TextStyle(color: accent)),
+    ),
+  );
+  Future<void> drop(Object data, DateTime start) async {
+    if (data is TaskNode) {
+      await w.editBlock(task: data, start: start);
+      return;
+    }
+    final e = data as Block;
+    final original = day.local(e.begins);
+    final delta = start.difference(
+      DateTime.utc(
+        original.year,
+        original.month,
+        original.day,
+        original.hour,
+        original.minute,
+      ),
+    );
+    await adjust(e, delta, false);
+  }
+
+  Future<void> adjust(Block e, Duration delta, bool resize) async {
+    String shifted(String label) =>
+        minuteLabel(DateTime.parse('${label}Z').add(delta));
+    try {
+      await w.store.saveBlock(
+        e.at(
+          resize ? e.start : shifted(e.start),
+          shifted(e.end),
+          key: e.id,
+          revision: e.version,
+        ),
+      );
+    } catch (err) {
+      w.notify(messageFor(err));
+    }
+  }
+
   Widget tile(Lane slot, double width) {
     final e = slot.block, c = paint(e);
     final height = math.max(1, slot.bottom - slot.top).toDouble();
@@ -535,36 +655,77 @@ class _PlannerState extends State<_Planner> {
       if (e.location.isNotEmpty) e.location,
       if (e.taskId != null) board.nodes[e.taskId]!.fields.title,
     ].join(' · ');
+    final content = Tooltip(
+      message: details(e),
+      child: Material(
+        color: Color.alphaBlend(c.withValues(alpha: .14), Colors.white),
+        child: InkWell(
+          onTap: () => w.editBlock(existing: e),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: c, width: 3)),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: c,
+                fontWeight: FontWeight.bold,
+              ),
+              overflow: TextOverflow.ellipsis,
+              maxLines: math.max(1, height ~/ 18),
+            ),
+          ),
+        ),
+      ),
+    );
+    final locked = board.membership[e.id]?.feed == true;
+    double distance = 0;
     return Positioned(
       top: slot.top.toDouble(),
       height: height,
       left: width * slot.column / slot.columns,
       width: width / slot.columns,
-      child: Tooltip(
-        message: details(e),
-        child: Material(
-          color: Color.alphaBlend(c.withValues(alpha: .14), Colors.white),
-          child: InkWell(
-            onTap: () => w.editBlock(existing: e),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: c, width: 3)),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: c,
-                  fontWeight: FontWeight.bold,
+
+      child: locked
+          ? content
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Draggable<Object>(
+                  key: ValueKey('move-${e.id}'),
+                  data: e,
+                  dragAnchorStrategy: pointerDragAnchorStrategy,
+                  feedback: feedback(e.title),
+                  child: content,
                 ),
-                overflow: TextOverflow.ellipsis,
-                maxLines: math.max(1, height ~/ 18),
-              ),
+                if (height >= 12 && slot.bottom < 1440)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 8,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeUpDown,
+                      child: GestureDetector(
+                        key: ValueKey('resize-${e.id}'),
+                        behavior: HitTestBehavior.opaque,
+                        onVerticalDragStart: (_) => distance = 0,
+                        onVerticalDragUpdate: (d) => distance += d.delta.dy,
+                        onVerticalDragEnd: (_) => adjust(
+                          e,
+                          Duration(minutes: (distance / 15).round() * 15),
+                          true,
+                        ),
+                        child: Center(
+                          child: Container(height: 3, width: 26, color: c),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ),
-        ),
-      ),
     );
   }
 }

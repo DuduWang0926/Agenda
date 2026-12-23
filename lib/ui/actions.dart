@@ -50,6 +50,14 @@ extension _Actions on _WorkspaceState {
     final id = node.id;
     try {
       switch (action) {
+        case Command.depends:
+          await dependencies(node);
+        case Command.work:
+          await workLog(node);
+        case Command.alerts:
+          await sourceAlerts(node.id, [Signal.plan, Signal.due]);
+        case Command.repeat:
+          await repeatPanel(id, node.fields.planned);
         case Command.schedule:
           await editBlock(task: node);
         case Command.expand:
@@ -108,6 +116,10 @@ extension _Actions on _WorkspaceState {
         case Command.child:
         case Command.edit:
           final child = action == Command.child;
+          final scope = !child && board.membership.containsKey(id)
+              ? await chooseScope(context)
+              : Scope.once;
+          if (!mounted || scope == null) return;
           String? newId;
           final ok = await showDialog<bool>(
             context: context,
@@ -127,7 +139,7 @@ extension _Actions on _WorkspaceState {
                     parentId: id,
                   );
                 } else {
-                  await store.edit(node, fields);
+                  await store.edit(node, fields, scope: scope);
                 }
               },
             ),

@@ -10,7 +10,7 @@ extension _BackupPanel on _WorkspaceState {
       ),
       const SizedBox(height: 8),
       const Text(
-        '备份包含全部列表、任务、日历、日程、倒数日、设置与变更记录。文件未加密，请妥善保存。恢复将替换现有资料，保留本机设备标识。',
+        '备份包含全部列表、任务、日历、日程、重复例外、订阅地址与缓存、依赖、工时、提醒、倒数日、设置与变更记录。文件未加密，请妥善保存。恢复将替换现有资料，保留本机设备标识。',
         style: small,
       ),
       const SizedBox(height: 12),
@@ -58,7 +58,7 @@ extension _BackupPanel on _WorkspaceState {
       final ok = await confirm(
         context,
         '恢复预览',
-        '${file.name}\n列表 ${counts["task_lists"]} · 任务 ${counts["tasks"]}\n日历 ${counts["planners"]} · 日程 ${counts["appointments"]}\n倒数日 ${counts["milestones"]} · 设置 ${counts["preferences"]} · 变更 ${counts["changes"]}\n\n以上为记录数，含删除标记。将覆盖当前全部资料，建议先另存当前备份。',
+        '${file.name}\n列表 ${counts["task_lists"]} · 任务 ${counts["tasks"]}\n日历 ${counts["planners"]} · 日程 ${counts["appointments"]}\n倒数日 ${counts["milestones"]} · 设置 ${counts["preferences"]} · 变更 ${counts["changes"]}\n\n系列与订阅 ${counts["cycles"]} · 前置关系 ${counts["task_edges"]} · 工时 ${counts["work_logs"]} · 执行设置 ${counts["routines"]} · 提醒记录 ${counts["alarm_marks"]}。以上为记录数，含删除标记。将覆盖当前全部资料，建议先另存当前备份。',
         '确认覆盖恢复',
       );
       if (!ok || !mounted) return;

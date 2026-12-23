@@ -54,33 +54,42 @@ extension _Schedules on LocalInbox {
     return row;
   }
 
-  Future<String> _schedule(Block e, bool sync) async {
+  Future<String> _schedule(
+    Block e,
+    bool sync, {
+    bool generated = false,
+    Appointment? previous,
+  }) async {
     e.validate();
-    final old = e.id == null ? null : await _existing(e);
-    final snapshot = await _read(dashboard: true);
-    final board = snapshot.board;
-    final cal = board.calendars.where((c) => c.id == e.calendarId).firstOrNull;
-    if (cal == null) throw StateError('日历不可用');
-    if (cal.version == 0) await _calendar(cal);
-    if (e.taskId != null) {
-      final task = snapshot.tasks[e.taskId];
-      if (task == null ||
-          (!board.isActive(task.node) && old?.taskId != task.id)) {
-        throw StateError('关联任务不可用');
-      }
-      final first =
-          old?.taskId != task.id &&
-          await (db.select(db.appointments)
-                    ..where((v) => v.taskId.equals(task.id))
-                    ..limit(1))
-                  .getSingleOrNull() ==
-              null;
-      if (board.isActive(task.node) &&
-          (sync || first && task.planned == null)) {
-        await _save(
-          task,
-          task.copyWith(planned: Value(e.firstDay(board.settings))),
-        );
+    final old = previous ?? (e.id == null ? null : await _existing(e));
+    if (!generated) {
+      final snapshot = await _read(dashboard: true);
+      final board = snapshot.board;
+      final cal = board.calendars
+          .where((c) => c.id == e.calendarId)
+          .firstOrNull;
+      if (cal == null) throw StateError('日历不可用');
+      if (cal.version == 0) await _calendar(cal);
+      if (e.taskId != null) {
+        final task = snapshot.tasks[e.taskId];
+        if (task == null ||
+            (!board.isActive(task.node) && old?.taskId != task.id)) {
+          throw StateError('关联任务不可用');
+        }
+        final first =
+            old?.taskId != task.id &&
+            await (db.select(db.appointments)
+                      ..where((v) => v.taskId.equals(task.id))
+                      ..limit(1))
+                    .getSingleOrNull() ==
+                null;
+        if (board.isActive(task.node) &&
+            (sync || first && task.planned == null)) {
+          await _save(
+            task,
+            task.copyWith(planned: Value(e.firstDay(board.settings))),
+          );
+        }
       }
     }
     final time = _time;

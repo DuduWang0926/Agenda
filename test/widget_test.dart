@@ -87,7 +87,8 @@ void main() {
     addTearDown(tester.view.reset);
     await show(tester);
     expect(find.text('收件箱还是空的'), findsOneWidget);
-    expect(find.text('待开放'), findsOneWidget);
+    expect(find.text('待开放'), findsNothing);
+    expect(find.text('统计'), findsOneWidget);
     await tester.enterText(field, '   ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();

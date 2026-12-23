@@ -14,6 +14,11 @@ extension _Backups on LocalInbox {
     db.planners,
     db.appointments,
     db.milestones,
+    db.cycles,
+    db.taskEdges,
+    db.workLogs,
+    db.routines,
+    db.alarmMarks,
     db.changes,
   ];
   String _columns(TableInfo table) =>
@@ -49,10 +54,21 @@ extension _Backups on LocalInbox {
     final decoded = jsonDecode(body);
     if (decoded['format'] != 'Agenda' ||
         decoded['version'] != 1 ||
-        decoded['schema'] != db.schemaVersion) {
+        ![4, 5, db.schemaVersion].contains(decoded['schema'])) {
       throw const FormatException('不支持此备份版本');
     }
     final tables = decoded['tables'] as Map<String, dynamic>;
+    if (decoded['schema'] == 4) tables['cycles'] = [];
+    if (decoded['schema'] < 6) {
+      for (final name in [
+        'task_edges',
+        'work_logs',
+        'routines',
+        'alarm_marks',
+      ]) {
+        tables[name] = [];
+      }
+    }
     if (tables.length != _tables.length) throw const FormatException('备份表不完整');
     return tables;
   }
@@ -97,6 +113,53 @@ extension _Backups on LocalInbox {
     final board = (await _read(dashboard: true)).board;
     if (board.inbox.archived) throw const FormatException('收件箱不可用');
     board.settings.validate();
+    board.routine.validate();
+    board.validateGraph();
+    if (board.efforts.any((e) => e.minutes < 1 || e.minutes > 1440)) {
+      throw const FormatException('工时记录无效');
+    }
+    final ids = (await db.select(db.appointments).get())
+        .map((e) => e.id)
+        .toSet();
+    final members = <String>{};
+    for (final s in board.series) {
+      if (s.subscription) {
+        if (!board.calendars.any((c) => c.id == s.seeds['calendar']) ||
+            !['http', 'https'].contains(Uri.parse(s.source).scheme)) {
+          throw const FormatException('订阅数据无效');
+        }
+        if (s.success != null) DateTime.parse(s.success!);
+        continue;
+      }
+      if (!s.seeds.containsKey(s.rule.start)) {
+        throw const FormatException('缺少系列首期');
+      }
+      for (final d in [...s.exceptions.keys, ...s.seeds.keys, ...s.excluded]) {
+        parseDay(d);
+      }
+      if (s.stop != null) parseDay(s.stop!);
+      for (final entry in s.members.entries) {
+        parseDay(entry.key);
+        if (!members.add(entry.value) ||
+            (s.task
+                ? !board.nodes.containsKey(entry.value)
+                : !ids.contains(entry.value))) {
+          throw const FormatException('重复期次缺失');
+        }
+      }
+      if (s.task) {
+        for (final seed in s.seeds.values) {
+          Task.fromJson(seed).node.fields.validate();
+        }
+      } else {
+        for (final seed in [
+          ...s.seeds.values,
+          ...s.exceptions.values.whereType<Map>(),
+        ]) {
+          decodeBlock(seed).validate();
+        }
+      }
+    }
     final seen = <String>{};
     for (final node in board.nodes.values) {
       node.fields.validate();

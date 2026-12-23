@@ -1,4 +1,13 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException;
+
+import 'package:file_selector/file_selector.dart';
+
+import '../domain/ics.dart';
+import '../platform/feeds.dart';
 
 import 'dart:math' as math;
 
@@ -21,6 +30,9 @@ part 'day_forms.dart';
 part 'calendar_view.dart';
 part 'schedule_forms.dart';
 part 'backup.dart';
+part 'repeat_panel.dart';
+part 'execution.dart';
+part 'review.dart';
 
 final backupFilesProvider = Provider<BackupFiles>((_) => const BackupFiles());
 final clockProvider = Provider<Clock>((_) => DateTime.now);
@@ -136,6 +148,32 @@ class _Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   late Timer timer;
+  static const desktop = MethodChannel('agenda/desktop');
+  int desktopStatus = 0;
+  DateTime? lastShown;
+  bool capturing = false, delivering = false;
+  final delivered = <AlertItem>[];
+  List<AlertItem> pending = [];
+  void repaint() => setState(() {});
+  @override
+  void didUpdateWidget(covariant _Workspace old) {
+    super.didUpdateWidget(old);
+    if (old.board != board) {
+      pending = DayView(board, widget.clock()).alerts;
+      final r = board.routine, before = old.board.routine;
+      if (r.key != before.key || r.enabled != before.enabled) {
+        configureDesktop();
+      }
+      if (!r.enabled) delivered.clear();
+    }
+  }
+
+  final refreshing = <String>{};
+  DateTime? checked;
+  final openSeries = <String>{};
+  void toggleSeries(String id) => setState(() {
+    if (!openSeries.add(id)) openSeries.remove(id);
+  });
   late DayView day;
   int offset = 0;
   LocalTime get local =>
@@ -144,8 +182,37 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    desktop.setMethodCallHandler((call) async {
+      if (!mounted) return;
+      if (call.method == 'shown') {
+        lastShown = widget.clock();
+        repaint();
+      }
+      if (call.method == 'capture') await capture();
+      if (call.method == 'alerts') await showAlerts();
+    });
+    configureDesktop();
+    pending = DayView(board, widget.clock()).alerts;
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final now = widget.clock();
+      if (!delivering &&
+          pending.isNotEmpty &&
+          !pending.first.time.isAfter(now)) {
+        deliverAlerts();
+      }
+      if (checked == null || now.difference(checked!).inMinutes >= 30) {
+        checked = now;
+        for (final s in board.series.where((s) => s.subscription)) {
+          if (s.success == null ||
+              now.difference(DateTime.parse(s.success!)).inMinutes >= 30) {
+            refreshSubscription(s, automatic: true);
+          }
+        }
+      }
+      if (calendarDay(local(now.toUtc())) != day.today) {
+        pending = DayView(board, now).alerts;
+        extendRange(local(now.toUtc()));
+      }
       if (now.millisecondsSinceEpoch ~/ 60000 !=
               day.now.millisecondsSinceEpoch ~/ 60000 ||
           day.now.microsecondsSinceEpoch % 60000000 == 0 && now != day.now ||
@@ -164,6 +231,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     setState(() {
       offset = delta == 0 ? 0 : offset + delta;
     });
+    extendRange(DateTime.utc(day.date.year, day.date.month + offset + 1));
     top();
   }
 
@@ -183,6 +251,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   @override
   void dispose() {
     timer.cancel();
+    desktop.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
     search.dispose();
     scroll.dispose();
@@ -198,6 +267,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       scaffold.currentState!.closeDrawer();
     }
     if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() {
       section = page;
       filter = page == Section.smart ? Filter.values.byName(id!) : null;
@@ -241,6 +311,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       Section.events,
       Section.settings,
       Section.calendar,
+      Section.review,
     ].contains(section);
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 760;
@@ -331,6 +402,17 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
+                          if (board.routine.enabled)
+                            IconButton(
+                              tooltip: '提醒中心',
+                              onPressed: showAlerts,
+                              icon: Icon(
+                                delivered.isEmpty
+                                    ? Icons.notifications_none
+                                    : Icons.notifications_active,
+                                color: accent,
+                              ),
+                            ),
                           if (section == Section.home)
                             Text(day.today, style: small),
                           if (!special)
