@@ -67,54 +67,117 @@ class Changes extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [LocalMetadata, TaskLists, Tasks, Changes])
+class Planners extends Table with SyncColumns {
+  TextColumn get name => text()();
+  IntColumn get color => integer()();
+  BoolColumn get visible => boolean()();
+}
+
+class Appointments extends Table with SyncColumns {
+  TextColumn get calendarId => text().references(Planners, #id)();
+  TextColumn get title => text()();
+  TextColumn get starts => text()();
+  TextColumn get ends => text()();
+  TextColumn get zone => text()();
+  BoolColumn get allDay => boolean()();
+  TextColumn get location => text()();
+  TextColumn get notes => text()();
+  IntColumn get color => integer().nullable()();
+  TextColumn get taskId => text().nullable().references(Tasks, #id)();
+}
+
+class Preferences extends Table with SyncColumns {
+  IntColumn get scale => integer().withDefault(const Constant(100))();
+  BoolColumn get showDue => boolean().withDefault(const Constant(true))();
+  IntColumn get startDays => integer()();
+  IntColumn get endDays => integer()();
+  IntColumn get weekStart => integer()();
+  TextColumn get zone => text()();
+}
+
+class Milestones extends Table with SyncColumns {
+  TextColumn get eventId => text().nullable().references(Appointments, #id)();
+  TextColumn get name => text()();
+  TextColumn get target => text().nullable()();
+  TextColumn get taskId => text().nullable().references(Tasks, #id)();
+  TextColumn get notes => text()();
+  IntColumn get color => integer()();
+  BoolColumn get pinned => boolean()();
+  BoolColumn get annual => boolean()();
+  IntColumn get archivedUs => integer().nullable()();
+}
+
+@DriftDatabase(
+  tables: [
+    LocalMetadata,
+    TaskLists,
+    Tasks,
+    Changes,
+    Preferences,
+    Planners,
+    Appointments,
+    Milestones,
+  ],
+)
 class AgendaDatabase extends _$AgendaDatabase {
   AgendaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from != 1 || to != 2) {
+      if (from < 1 || from > 3 || to != 4) {
         throw UnsupportedError('不支持数据库版本迁移 $from → $to');
       }
       await transaction(() async {
-        await m.addColumn(taskLists, taskLists.position);
-        await m.addColumn(taskLists, taskLists.archivedUs);
-        for (final column in [
-          tasks.parentId,
-          tasks.position,
-          tasks.planned,
-          tasks.due,
-          tasks.dueTime,
-          tasks.zone,
-          tasks.priority,
-          tasks.important,
-          tasks.tags,
-          tasks.notes,
-          tasks.links,
-          tasks.minutes,
-          tasks.completedUs,
-          tasks.archivedUs,
-          tasks.deletedUs,
-          tasks.deletionGroup,
-          tasks.archiveGroup,
-        ]) {
-          await m.addColumn(tasks, column);
-        }
-        // Match P01's newest-first order without changing sync versions.
-        await customStatement('''
+        if (from == 1) {
+          await m.addColumn(taskLists, taskLists.position);
+          await m.addColumn(taskLists, taskLists.archivedUs);
+          for (final column in [
+            tasks.parentId,
+            tasks.position,
+            tasks.planned,
+            tasks.due,
+            tasks.dueTime,
+            tasks.zone,
+            tasks.priority,
+            tasks.important,
+            tasks.tags,
+            tasks.notes,
+            tasks.links,
+            tasks.minutes,
+            tasks.completedUs,
+            tasks.archivedUs,
+            tasks.deletedUs,
+            tasks.deletionGroup,
+            tasks.archiveGroup,
+          ]) {
+            await m.addColumn(tasks, column);
+          }
+          // Match P01's newest-first order without changing sync versions.
+          await customStatement('''
           WITH ranked AS (
             SELECT id, ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY created_us DESC, rowid DESC) AS n
             FROM tasks
           )
           UPDATE tasks SET position = (SELECT n FROM ranked WHERE ranked.id = tasks.id)
         ''');
+        }
+        await m.createTable(planners);
+        await m.createTable(appointments);
+        if (from < 3) {
+          await m.createTable(preferences);
+          await m.createTable(milestones);
+        } else {
+          await m.addColumn(preferences, preferences.scale);
+          await m.addColumn(preferences, preferences.showDue);
+          await m.addColumn(milestones, milestones.eventId);
+        }
         // Record the version atomically with the ALTERs even on process exit.
-        await customStatement('PRAGMA user_version = 2');
+        await customStatement('PRAGMA user_version = 4');
       });
     },
     beforeOpen: (_) async {

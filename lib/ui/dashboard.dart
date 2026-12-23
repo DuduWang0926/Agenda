@@ -1,0 +1,277 @@
+part of 'inbox_page.dart';
+
+extension _Dashboard on _WorkspaceState {
+  Widget periodBar() {
+    final weekly = filter == Filter.week;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton(
+          tooltip: '上一周期',
+          onPressed: () => shift(-1),
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text(
+          weekly
+              ? '${calendarDay(day.week)} — ${calendarDay(day.week.add(const Duration(days: 6)))}'
+              : '${day.month.year} 年 ${day.month.month} 月',
+        ),
+        IconButton(
+          tooltip: '下一周期',
+          onPressed: () => shift(1),
+          icon: const Icon(Icons.chevron_right),
+        ),
+        TextButton(
+          onPressed: () => shift(0),
+          child: Text(weekly ? '本周' : '本月'),
+        ),
+      ],
+    );
+  }
+
+  Widget dashboard() {
+    if (section == Section.calendar) return _Planner(workspace: this);
+    if (section == Section.settings) {
+      return _DaySettingsForm(
+        settings: board.settings,
+        save: store.configure,
+        backups: backupPanel(),
+      );
+    }
+    final home = section == Section.home;
+    final active = day.events();
+    final archived = day.events(archived: true);
+    final widgets = <Widget>[];
+    void heading(
+      String title,
+      int count, {
+      bool danger = false,
+      Widget? action,
+    }) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$title  ·  $count',
+                  style: TextStyle(
+                    color: danger ? warning : ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ?action,
+            ],
+          ),
+        ),
+      );
+      widgets.add(const Divider(height: 1, color: line));
+    }
+
+    void group(Filter key, String label, {bool? timed}) {
+      final nodes = day
+          .ids(key)
+          .map((id) => board.nodes[id]!)
+          .where((n) => timed == null || (n.fields.dueTime != null) == timed)
+          .toList();
+      final plan = key == Filter.today || key == Filter.start;
+      String sortKey(TaskNode n) => plan
+          ? n.fields.planned!
+          : day.dueDay(n.fields)! +
+                (n.fields.deadline == null
+                    ? '99:99'
+                    : stamp(local(n.fields.deadline!)).substring(12));
+      nodes.sort((a, b) => sortKey(a).compareTo(sortKey(b)));
+      heading(
+        label,
+        nodes.length,
+        danger: key == Filter.overdue && nodes.isNotEmpty,
+      );
+      for (final n in nodes) {
+        final f = n.fields;
+        final hint = switch (key) {
+          Filter.today =>
+            f.planned == day.today ? '今日计划' : '结转 · 原计划 ${f.planned}',
+          Filter.start => '${day.distance(f.planned!)} 天后开始',
+          Filter.end => '${day.distance(day.dueDay(f)!)} 天后截止',
+          _ => f.deadline == null ? day.dueDay(f)! : stamp(local(f.deadline!)),
+        };
+        widgets.add(
+          TaskRow(
+            row: (node: n, depth: 0, expandable: false),
+            board: board,
+            selected: false,
+            collapsed: false,
+            activate: () => perform(n, Command.expand),
+            toggle: () {},
+            perform: perform,
+            showList: true,
+            hint: hint,
+          ),
+        );
+      }
+    }
+
+    if (home) {
+      widgets.add(Composer(add: store.add, onSaved: () => notify('已添加到收件箱')));
+      widgets.add(
+        Container(
+          margin: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: mint,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Wrap(
+            spacing: 24,
+            runSpacing: 6,
+            children: [
+              Text(
+                '待处理 ${day.visibleCount} 项',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: accent,
+                ),
+              ),
+              Text(
+                '今日已完成 ${day.completed} 项',
+                style: const TextStyle(color: accent),
+              ),
+              Text(
+                board.settings.zone.isEmpty ? '本机时区' : board.settings.zone,
+                style: small,
+              ),
+            ],
+          ),
+        ),
+      );
+      group(Filter.today, '今日任务');
+      group(Filter.overdue, '逾期');
+      group(Filter.due, '今日截止 · 指定时刻', timed: true);
+      group(Filter.due, '今日截止 · 仅日期', timed: false);
+      group(Filter.start, '临近开始');
+      group(Filter.end, '临近截止');
+    }
+    heading(
+      home ? '大事倒数日' : '进行中',
+      active.length,
+      action: TextButton.icon(
+        onPressed: () => editEvent(null),
+        icon: const Icon(Icons.add),
+        label: const Text('新建倒数日'),
+      ),
+    );
+    if (active.isEmpty) {
+      widgets.add(
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: Text('添加考试、出行或纪念日，提前多久都能在首页看到。', style: small),
+        ),
+      );
+    }
+    widgets.addAll(active.map(eventTile));
+    if (!home) {
+      heading('已归档', archived.length);
+      widgets.addAll(archived.map(eventTile));
+    }
+    widgets.add(const SizedBox(height: 40));
+    if (home) {
+      final planner = _Planner(workspace: this, home: true);
+      return LayoutBuilder(
+        builder: (_, size) {
+          if (size.maxWidth < 700) {
+            return ListView(
+              children: [
+                ...widgets.take(2),
+                SizedBox(height: 265, child: planner),
+                ...widgets.skip(2),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              ...widgets.take(2),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(flex: 4, child: planner),
+                    const VerticalDivider(width: 32, color: line),
+                    Expanded(
+                      flex: 6,
+                      child: ListView(
+                        primary: false,
+                        children: widgets.skip(2).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+    return ListView(key: ValueKey(section), children: widgets);
+  }
+
+  Future<void> editEvent(Countdown? item) => showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        _CountdownDialog(item: item, day: day, save: store.saveCountdown),
+  );
+
+  Widget eventTile(Countdown item) {
+    final target = day.target(item);
+    final diff = target == null ? null : day.distance(target);
+    final label = diff == null
+        ? '来源日期不可用或已删除'
+        : diff == 0
+        ? '今天'
+        : diff < 0
+        ? '已过 ${-diff} 天'
+        : '还有 $diff 天';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        item.pinned ? Icons.push_pin : Icons.event,
+        color: Color(item.color),
+      ),
+      title: Text(
+        item.name,
+        style: TextStyle(color: Color(item.color), fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        [
+          label,
+          ?target,
+          if (item.annual) '每年',
+          if (item.eventId != null)
+            board.blocks[item.eventId]?.title ?? '日程已删除',
+          if (item.taskId != null)
+            board.nodes[item.taskId]?.fields.title ?? '来源不可用',
+          if (item.notes.isNotEmpty) item.notes,
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      onTap: () => editEvent(item),
+      trailing: IconButton(
+        tooltip: item.archived ? '恢复倒数日' : '归档倒数日',
+        icon: Icon(
+          item.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+        ),
+        onPressed: () async {
+          try {
+            await store.saveCountdown(item.archive(!item.archived));
+          } catch (e) {
+            notify(messageFor(e));
+          }
+        },
+      ),
+    );
+  }
+}

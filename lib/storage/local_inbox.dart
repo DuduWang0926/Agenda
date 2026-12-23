@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+import 'package:drift/native.dart';
+
 import 'package:drift/drift.dart';
 
 import '../domain/inbox.dart';
 import '../domain/tasks.dart';
 import 'database.dart';
+part 'schedule.dart';
+part 'backup.dart';
 
 extension on Task {
   TaskNode get node => TaskNode(
@@ -53,7 +58,18 @@ extension on Task {
 }
 
 class _Snapshot {
-  _Snapshot(this.lists, this.tasks);
+  _Snapshot(
+    this.lists,
+    this.tasks, {
+    this.settings = const DaySettings(),
+    this.events = const [],
+    this.calendars = const [PlannerCalendar.personal],
+    this.blocks = const {},
+  });
+  final DaySettings settings;
+  final List<Countdown> events;
+  final List<PlannerCalendar> calendars;
+  final Map<String, Block> blocks;
   final List<TaskList> lists;
   final Map<String, Task> tasks;
   late final board = Board(
@@ -69,6 +85,10 @@ class _Snapshot {
           ),
         ),
     tasks.values.map((t) => t.node),
+    settings: settings,
+    countdowns: events,
+    blocks: blocks,
+    calendars: calendars,
   );
 
   int firstPosition(String listId, String? parentId) {
@@ -102,6 +122,25 @@ class LocalInbox implements TaskStore {
   late String _listId;
   int get _time => now().microsecondsSinceEpoch;
 
+  @override
+  Future<String> saveCalendar(PlannerCalendar calendar) =>
+      db.transaction(() => _calendar(calendar));
+  @override
+  Future<String> saveBlock(Block block, {bool syncPlan = false}) =>
+      db.transaction(() => _schedule(block, syncPlan));
+  @override
+  Future<void> removeBlock(Block block) => db.transaction(() => _remove(block));
+  @override
+  Future<String> backup() => db.transaction(_export);
+  @override
+  Future<Map<String, int>> preview(String data) => _check(data);
+  @override
+  Future<void> restore(String data) async {
+    await _check(data);
+    final inbox = await db.transaction(() => _replace(_decode(data)));
+    _listId = inbox;
+  }
+
   Future<void> initialize() async {
     final ids = await db.transaction(() async {
       final meta = await db.select(db.localMetadata).getSingleOrNull();
@@ -127,19 +166,83 @@ class LocalInbox implements TaskStore {
     _listId = ids.$2;
   }
 
-  Future<_Snapshot> _read() async {
+  Future<_Snapshot> _read({bool dashboard = false}) async {
     final lists = await (db.select(
       db.taskLists,
     )..orderBy([(l) => OrderingTerm.asc(l.position)])).get();
     final tasks = await db.select(db.tasks).get();
-    return _Snapshot(lists, {for (final t in tasks) t.id: t});
+    final map = {for (final t in tasks) t.id: t};
+    if (!dashboard) return _Snapshot(lists, map);
+    final p = await db.select(db.preferences).getSingleOrNull();
+    final events = await db.select(db.milestones).get();
+    final planners = await db.select(db.planners).get();
+    final appointments = await db.select(db.appointments).get();
+    return _Snapshot(
+      lists,
+      calendars: [
+        if (!planners.any((c) => c.id == 'personal')) PlannerCalendar.personal,
+        for (final c in planners)
+          if (!c.deleted)
+            PlannerCalendar(
+              c.name,
+              c.color,
+              id: c.id,
+              version: c.version,
+              visible: c.visible,
+            ),
+      ],
+      blocks: {
+        for (final e in appointments)
+          if (!e.deleted) e.id: e.block,
+      },
+      map,
+      settings: p == null || p.deleted
+          ? const DaySettings()
+          : DaySettings(
+              start: p.startDays,
+              scale: p.scale,
+              showDue: p.showDue,
+              end: p.endDays,
+              weekStart: p.weekStart,
+              zone: p.zone,
+            ),
+      events: [
+        for (final e in events)
+          if (!e.deleted)
+            Countdown(
+              e.name,
+              id: e.id,
+              version: e.version,
+              target: e.target,
+              taskId: e.taskId,
+              eventId: e.eventId,
+              color: e.color,
+              notes: e.notes,
+              pinned: e.pinned,
+              annual: e.annual,
+              archived: e.archivedUs != null,
+            ),
+      ],
+    );
   }
 
   @override
   Stream<Board> watchBoard() => db
-      .customSelect('SELECT 1', readsFrom: {db.taskLists, db.tasks})
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          db.planners,
+          db.appointments,
+          db.taskLists,
+          db.tasks,
+          db.preferences,
+          db.milestones,
+        },
+      )
       .watch()
-      .asyncMap((_) => db.transaction(() async => (await _read()).board));
+      .asyncMap(
+        (_) => db.transaction(() async => (await _read(dashboard: true)).board),
+      );
 
   @override
   Stream<List<InboxTask>> watchTasks() => watchBoard().map(
@@ -187,6 +290,85 @@ class LocalInbox implements TaskStore {
           ),
         );
   }
+
+  @override
+  Future<void> configure(DaySettings settings) => db.transaction(() async {
+    settings.validate();
+    final before = await db.select(db.preferences).getSingleOrNull();
+    final time = _time;
+    final next = Preference(
+      id: 'day',
+      createdUs: before?.createdUs ?? time,
+      updatedUs: time,
+      modifiedBy: _deviceId,
+      version: (before?.version ?? 0) + 1,
+      deleted: false,
+      startDays: settings.start,
+      scale: settings.scale,
+      showDue: settings.showDue,
+      endDays: settings.end,
+      weekStart: settings.weekStart,
+      zone: settings.zone,
+    );
+    await db.into(db.preferences).insertOnConflictUpdate(next);
+    await _log('settings', before?.toJson(), next.toJson());
+  });
+
+  @override
+  Future<void> saveCountdown(Countdown item) => db.transaction(() async {
+    if (item.name.trim().isEmpty) throw const FormatException('请填写名称');
+    final before = item.id == null
+        ? null
+        : await (db.select(
+            db.milestones,
+          )..where((m) => m.id.equals(item.id!))).getSingleOrNull();
+    if (item.id != null &&
+        (before == null || before.deleted || before.version != item.version)) {
+      throw StateError('倒数日已更新，请重新打开');
+    }
+    if (item.eventId != null) {
+      if (item.taskId != null) throw const FormatException('只能选择一个来源');
+      if (before?.eventId != item.eventId) {
+        final source = await (db.select(
+          db.appointments,
+        )..where((e) => e.id.equals(item.eventId!))).getSingleOrNull();
+        if (source == null || source.deleted) throw StateError('日程已删除');
+      }
+    } else if (item.taskId == null) {
+      parseDay(item.target ?? '');
+    } else if (before?.taskId != item.taskId) {
+      final task = await (db.select(
+        db.tasks,
+      )..where((t) => t.id.equals(item.taskId!))).getSingleOrNull();
+      if (task == null || task.deleted || task.due == null) {
+        throw StateError('请选择有截止日期的任务');
+      }
+    }
+    final time = _time;
+    final next = Milestone(
+      id: item.id ?? newId(),
+      createdUs: before?.createdUs ?? time,
+      updatedUs: time,
+      modifiedBy: _deviceId,
+      version: item.version + 1,
+      deleted: false,
+      name: item.name.trim(),
+      target: item.taskId == null && item.eventId == null ? item.target : null,
+      eventId: item.eventId,
+      taskId: item.taskId,
+      notes: item.notes,
+      color: item.color,
+      pinned: item.pinned,
+      annual: item.annual,
+      archivedUs: item.archived ? (before?.archivedUs ?? time) : null,
+    );
+    if (before == null) {
+      await db.into(db.milestones).insert(next);
+    } else {
+      await db.update(db.milestones).replace(next);
+    }
+    await _log('countdown', before?.toJson(), next.toJson());
+  });
 
   Future<void> _save(Task before, Task changed) async {
     if (before == changed) return;
@@ -387,9 +569,15 @@ class LocalInbox implements TaskStore {
     bool includeChildren = false,
     String? newPlan,
     bool clearPlan = false,
+    bool cancelFuture = false,
   }) => db.transaction(() async {
     final snapshot = await _read();
     final board = snapshot.board;
+    final schedule =
+        cancelFuture &&
+            (action == Transition.archive || action == Transition.complete)
+        ? (await _read(dashboard: true)).board
+        : null;
     final root = snapshot.tasks[id]!;
     final stage = root.node.stage;
     if (newPlan != null) parseDay(newPlan);
@@ -452,6 +640,16 @@ class LocalInbox implements TaskStore {
         ),
       };
       await _save(t, updated);
+      if (schedule != null) {
+        for (final e in schedule.linked(t.id)) {
+          if (e.future(
+            DateTime.fromMicrosecondsSinceEpoch(stamp, isUtc: true),
+            schedule.settings,
+          )) {
+            await _remove(e);
+          }
+        }
+      }
     }
   });
 

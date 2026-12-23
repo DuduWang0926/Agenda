@@ -6,6 +6,10 @@ import '../domain/tasks.dart';
 import 'navigation.dart';
 
 enum Command {
+  schedule('添加排期', Icons.more_time),
+  today('加入今天', Icons.today),
+  plan('重新安排', Icons.date_range),
+  clear('移回总任务', Icons.remove_circle_outline),
   edit('编辑', Icons.edit_outlined),
   child('添加子任务', Icons.add),
   move('移动任务', Icons.drive_file_move_outline),
@@ -29,6 +33,10 @@ typedef TaskCallback = void Function(TaskNode node, Command action);
 List<Command> commands(Board board, TaskNode node) => [
   if (board.isActive(node)) ...[
     Command.edit,
+    Command.schedule,
+    Command.today,
+    Command.plan,
+    if (node.fields.planned != null) Command.clear,
     Command.child,
     Command.move,
     Command.up,
@@ -65,9 +73,11 @@ class TaskRow extends StatelessWidget {
     required this.toggle,
     required this.perform,
     required this.showList,
+    this.hint,
   });
   final Board board;
   final TreeRow row;
+  final String? hint;
   final bool selected, collapsed, showList;
   final VoidCallback activate, toggle;
   final TaskCallback perform;
@@ -77,6 +87,7 @@ class TaskRow extends StatelessWidget {
     final n = row.node, f = n.fields, p = board.progress(n.id);
     final warnings = f.conflicts(board.nodes[n.parentId]?.fields);
     final subtitle = [
+      ?hint,
       if (showList) board.lists[n.listId]!.name,
       if (f.planned != null) '计划 ${f.planned}',
       if (f.due != null) '截止 ${dueLabel(f)}',
@@ -225,12 +236,14 @@ class TaskDetail extends StatelessWidget {
     required this.perform,
     required this.local,
     this.standalone = false,
+    required this.openBlock,
   });
   final TaskNode node;
   final Board board;
   final TaskCallback perform;
   final DateTime Function(DateTime) local;
   final bool standalone;
+  final ValueChanged<Block> openBlock;
 
   Future<void> open(BuildContext context, String link) async {
     final uri = Uri.tryParse(link);
@@ -326,6 +339,19 @@ class TaskDetail extends StatelessWidget {
         ],
         if (active)
           Wrap(children: [button(Command.child), button(Command.move)]),
+        if (active)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: button(Command.schedule),
+          ),
+        for (final e in board.linked(node.id))
+          TextButton(
+            onPressed: () => openBlock(e),
+            child: Text(
+              '${e.title} · ${e.label(board.settings)}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
         if (node.stage == Stage.done) button(Command.undo),
         if (node.stage == Stage.archived || node.stage == Stage.trash)
           button(Command.restore),

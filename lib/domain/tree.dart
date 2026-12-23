@@ -3,13 +3,23 @@ part of 'tasks.dart';
 typedef TreeRow = ({TaskNode node, int depth, bool expandable});
 
 class Board {
-  Board(Iterable<Project> projects, Iterable<TaskNode> tasks)
-    : lists = {for (final list in projects) list.id: list},
-      nodes = {for (final task in tasks) task.id: task} {
+  Board(
+    Iterable<Project> projects,
+    Iterable<TaskNode> tasks, {
+    this.settings = const DaySettings(),
+    this.countdowns = const [],
+    this.calendars = const [PlannerCalendar.personal],
+    this.blocks = const {},
+  }) : lists = {for (final list in projects) list.id: list},
+       nodes = {for (final task in tasks) task.id: task} {
     for (final node in nodes.values) {
       (children[node.parentId] ??= []).add(node);
     }
   }
+  final DaySettings settings;
+  final List<PlannerCalendar> calendars;
+  final Map<String, Block> blocks;
+  final List<Countdown> countdowns;
   final Map<String, Project> lists;
   final Map<String, TaskNode> nodes;
   final children = <String?, List<TaskNode>>{};
@@ -97,6 +107,7 @@ class Board {
     String query = '',
     Set<String> collapsed = const {},
     TaskOrder order = TaskOrder.manual,
+    Set<String>? matching,
     bool historical = false,
   }) {
     int byDate(String? a, String? b) => (a ?? '~').compareTo(b ?? '~');
@@ -123,7 +134,8 @@ class Board {
       return manual != 0 ? manual : b.createdUs.compareTo(a.createdUs);
     }
 
-    final flat = query.trim().isNotEmpty || stage != Stage.active;
+    final flat =
+        matching != null || query.trim().isNotEmpty || stage != Stage.active;
     final groups = <String?, List<TaskNode>>{};
     final visible = <String>{};
     for (final n in nodes.values) {
@@ -133,6 +145,7 @@ class Board {
           : (stage == Stage.active ? !isActive(n) : n.stage != stage)) {
         continue;
       }
+      if (matching != null && !matching.contains(n.id)) continue;
       if (!n.fields.matches(query)) continue;
       visible.add(n.id);
     }

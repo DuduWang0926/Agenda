@@ -167,7 +167,7 @@ def read(db):
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
         assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         return {t: conn.execute(f"SELECT * FROM {t}").fetchall()
-                for t in ["local_metadata", "task_lists", "tasks", "changes"]}
+                for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments"]}
 
 
 def run(folder, sid):
@@ -217,6 +217,19 @@ def run(folder, sid):
         assert len(saved["changes"]) == 2
     with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root) as window:
         screenshot(window, "reopened")
+        view = win32gui.GetWindow(window, 5)
+        scale = c.windll.user32.GetDpiForWindow(view) / 96
+        # Open Inbox to verify that the unplanned task remains accessible.
+        coord = round(90 * scale) | (round(224 * scale) << 16)
+        for message in (0x200, 0x201, 0x202):
+            win32gui.PostMessage(view, message, int(message == 0x201), coord)
+        time.sleep(0.8)
+        screenshot(window, "inbox")
+        coord = round(90 * scale) | (round(140 * scale) << 16)
+        for message in (0x200, 0x201, 0x202):
+            win32gui.PostMessage(view, message, int(message == 0x201), coord)
+        time.sleep(0.8)
+        screenshot(window, "calendar")
         assert read(db) == saved
     assert read(db) == saved
     print("PASS: task", saved["tasks"][0][0], "device", saved["local_metadata"][0][1])

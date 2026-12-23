@@ -37,14 +37,14 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('空库建 v2，仅标题添加后通知订阅，变更记录保留新增基线', () async {
+  test('空库建 v4，仅标题添加后通知订阅，变更记录保留新增基线', () async {
     await inbox.initialize();
     expect(
       (await db.customSelect('PRAGMA user_version').getSingle())
           .data
           .values
           .single,
-      2,
+      4,
     );
     final updates = expectLater(
       inbox.watchTasks(),
@@ -125,7 +125,7 @@ void main() {
 
   test('数据库版本高于应用支持范围时拒绝降级', () async {
     await inbox.initialize();
-    await db.customStatement('PRAGMA user_version = 3');
+    await db.customStatement('PRAGMA user_version = 5');
     await db.close();
     open();
     await expectLater(inbox.initialize(), throwsUnsupportedError);

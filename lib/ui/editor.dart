@@ -16,13 +16,16 @@ class TaskEditor extends StatefulWidget {
     required this.fields,
     required this.save,
     required this.heading,
+    required this.today,
+    this.displayZone = '',
     this.parent,
     this.children = const [],
   });
   final TaskFields fields;
   final TaskFields? parent;
   final Iterable<TaskNode> children;
-  final String heading;
+  final String heading, displayZone;
+  final DateTime Function() today;
   final Future<void> Function(TaskFields) save;
   @override
   State<TaskEditor> createState() => _TaskEditorState();
@@ -73,7 +76,12 @@ class _TaskEditorState extends State<TaskEditor> {
       planned: text(planned),
       due: date,
       dueTime: time,
-      zone: time == null ? null : text(zone) ?? deviceZone(date, time),
+      zone: time == null
+          ? null
+          : text(zone) ??
+                (widget.displayZone.isEmpty
+                    ? deviceZone(date, time)
+                    : widget.displayZone),
       priority: priority,
       important: important,
       tags: tags.text.trim(),
@@ -154,9 +162,10 @@ class _TaskEditorState extends State<TaskEditor> {
         onPressed: () async {
           final selected = await showDatePicker(
             context: context,
+            currentDate: widget.today(),
             initialDate: switch (DateTime.tryParse(c.text)) {
               final DateTime d when d.year >= 1 && d.year <= 9999 => d,
-              _ => DateTime.now(),
+              _ => widget.today(),
             },
             firstDate: DateTime(1),
             lastDate: DateTime(9999, 12, 31),
@@ -217,7 +226,7 @@ class _TaskEditorState extends State<TaskEditor> {
                         children: [
                           TextButton(
                             onPressed: () => setState(
-                              () => planned.text = calendarDay(DateTime.now()),
+                              () => planned.text = calendarDay(widget.today()),
                             ),
                             child: const Text('加入今天'),
                           ),
@@ -248,7 +257,9 @@ class _TaskEditorState extends State<TaskEditor> {
                             onPressed: () async {
                               final t = await showTimePicker(
                                 context: context,
-                                initialTime: TimeOfDay.now(),
+                                initialTime: TimeOfDay.fromDateTime(
+                                  widget.today(),
+                                ),
                               );
                               if (t != null && mounted) {
                                 setState(
@@ -276,9 +287,11 @@ class _TaskEditorState extends State<TaskEditor> {
                             focusNode: focus,
                             onChanged: (_) => setState(() {}),
                             onSubmitted: (_) => submit(),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: '时区',
-                              hintText: '默认采用本机偏移',
+                              hintText: widget.displayZone.isEmpty
+                                  ? '默认采用本机偏移'
+                                  : widget.displayZone,
                             ),
                           ),
                         ),

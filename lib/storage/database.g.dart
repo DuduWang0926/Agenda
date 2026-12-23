@@ -2733,6 +2733,3020 @@ class ChangesCompanion extends UpdateCompanion<Change> {
   }
 }
 
+class $PreferencesTable extends Preferences
+    with TableInfo<$PreferencesTable, Preference> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _scaleMeta = const VerificationMeta('scale');
+  @override
+  late final GeneratedColumn<int> scale = GeneratedColumn<int>(
+    'scale',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(100),
+  );
+  static const VerificationMeta _showDueMeta = const VerificationMeta(
+    'showDue',
+  );
+  @override
+  late final GeneratedColumn<bool> showDue = GeneratedColumn<bool>(
+    'show_due',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_due" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _startDaysMeta = const VerificationMeta(
+    'startDays',
+  );
+  @override
+  late final GeneratedColumn<int> startDays = GeneratedColumn<int>(
+    'start_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDaysMeta = const VerificationMeta(
+    'endDays',
+  );
+  @override
+  late final GeneratedColumn<int> endDays = GeneratedColumn<int>(
+    'end_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekStartMeta = const VerificationMeta(
+    'weekStart',
+  );
+  @override
+  late final GeneratedColumn<int> weekStart = GeneratedColumn<int>(
+    'week_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _zoneMeta = const VerificationMeta('zone');
+  @override
+  late final GeneratedColumn<String> zone = GeneratedColumn<String>(
+    'zone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    scale,
+    showDue,
+    startDays,
+    endDays,
+    weekStart,
+    zone,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'preferences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Preference> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('scale')) {
+      context.handle(
+        _scaleMeta,
+        scale.isAcceptableOrUnknown(data['scale']!, _scaleMeta),
+      );
+    }
+    if (data.containsKey('show_due')) {
+      context.handle(
+        _showDueMeta,
+        showDue.isAcceptableOrUnknown(data['show_due']!, _showDueMeta),
+      );
+    }
+    if (data.containsKey('start_days')) {
+      context.handle(
+        _startDaysMeta,
+        startDays.isAcceptableOrUnknown(data['start_days']!, _startDaysMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDaysMeta);
+    }
+    if (data.containsKey('end_days')) {
+      context.handle(
+        _endDaysMeta,
+        endDays.isAcceptableOrUnknown(data['end_days']!, _endDaysMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endDaysMeta);
+    }
+    if (data.containsKey('week_start')) {
+      context.handle(
+        _weekStartMeta,
+        weekStart.isAcceptableOrUnknown(data['week_start']!, _weekStartMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekStartMeta);
+    }
+    if (data.containsKey('zone')) {
+      context.handle(
+        _zoneMeta,
+        zone.isAcceptableOrUnknown(data['zone']!, _zoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_zoneMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Preference map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Preference(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      scale: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scale'],
+      )!,
+      showDue: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_due'],
+      )!,
+      startDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_days'],
+      )!,
+      endDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_days'],
+      )!,
+      weekStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}week_start'],
+      )!,
+      zone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zone'],
+      )!,
+    );
+  }
+
+  @override
+  $PreferencesTable createAlias(String alias) {
+    return $PreferencesTable(attachedDatabase, alias);
+  }
+}
+
+class Preference extends DataClass implements Insertable<Preference> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final int scale;
+  final bool showDue;
+  final int startDays;
+  final int endDays;
+  final int weekStart;
+  final String zone;
+  const Preference({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    required this.scale,
+    required this.showDue,
+    required this.startDays,
+    required this.endDays,
+    required this.weekStart,
+    required this.zone,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['scale'] = Variable<int>(scale);
+    map['show_due'] = Variable<bool>(showDue);
+    map['start_days'] = Variable<int>(startDays);
+    map['end_days'] = Variable<int>(endDays);
+    map['week_start'] = Variable<int>(weekStart);
+    map['zone'] = Variable<String>(zone);
+    return map;
+  }
+
+  PreferencesCompanion toCompanion(bool nullToAbsent) {
+    return PreferencesCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      scale: Value(scale),
+      showDue: Value(showDue),
+      startDays: Value(startDays),
+      endDays: Value(endDays),
+      weekStart: Value(weekStart),
+      zone: Value(zone),
+    );
+  }
+
+  factory Preference.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Preference(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      scale: serializer.fromJson<int>(json['scale']),
+      showDue: serializer.fromJson<bool>(json['showDue']),
+      startDays: serializer.fromJson<int>(json['startDays']),
+      endDays: serializer.fromJson<int>(json['endDays']),
+      weekStart: serializer.fromJson<int>(json['weekStart']),
+      zone: serializer.fromJson<String>(json['zone']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'scale': serializer.toJson<int>(scale),
+      'showDue': serializer.toJson<bool>(showDue),
+      'startDays': serializer.toJson<int>(startDays),
+      'endDays': serializer.toJson<int>(endDays),
+      'weekStart': serializer.toJson<int>(weekStart),
+      'zone': serializer.toJson<String>(zone),
+    };
+  }
+
+  Preference copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    int? scale,
+    bool? showDue,
+    int? startDays,
+    int? endDays,
+    int? weekStart,
+    String? zone,
+  }) => Preference(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    scale: scale ?? this.scale,
+    showDue: showDue ?? this.showDue,
+    startDays: startDays ?? this.startDays,
+    endDays: endDays ?? this.endDays,
+    weekStart: weekStart ?? this.weekStart,
+    zone: zone ?? this.zone,
+  );
+  Preference copyWithCompanion(PreferencesCompanion data) {
+    return Preference(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      scale: data.scale.present ? data.scale.value : this.scale,
+      showDue: data.showDue.present ? data.showDue.value : this.showDue,
+      startDays: data.startDays.present ? data.startDays.value : this.startDays,
+      endDays: data.endDays.present ? data.endDays.value : this.endDays,
+      weekStart: data.weekStart.present ? data.weekStart.value : this.weekStart,
+      zone: data.zone.present ? data.zone.value : this.zone,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Preference(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('scale: $scale, ')
+          ..write('showDue: $showDue, ')
+          ..write('startDays: $startDays, ')
+          ..write('endDays: $endDays, ')
+          ..write('weekStart: $weekStart, ')
+          ..write('zone: $zone')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    scale,
+    showDue,
+    startDays,
+    endDays,
+    weekStart,
+    zone,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Preference &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.scale == this.scale &&
+          other.showDue == this.showDue &&
+          other.startDays == this.startDays &&
+          other.endDays == this.endDays &&
+          other.weekStart == this.weekStart &&
+          other.zone == this.zone);
+}
+
+class PreferencesCompanion extends UpdateCompanion<Preference> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<int> scale;
+  final Value<bool> showDue;
+  final Value<int> startDays;
+  final Value<int> endDays;
+  final Value<int> weekStart;
+  final Value<String> zone;
+  final Value<int> rowid;
+  const PreferencesCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.scale = const Value.absent(),
+    this.showDue = const Value.absent(),
+    this.startDays = const Value.absent(),
+    this.endDays = const Value.absent(),
+    this.weekStart = const Value.absent(),
+    this.zone = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PreferencesCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    this.scale = const Value.absent(),
+    this.showDue = const Value.absent(),
+    required int startDays,
+    required int endDays,
+    required int weekStart,
+    required String zone,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       startDays = Value(startDays),
+       endDays = Value(endDays),
+       weekStart = Value(weekStart),
+       zone = Value(zone);
+  static Insertable<Preference> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<int>? scale,
+    Expression<bool>? showDue,
+    Expression<int>? startDays,
+    Expression<int>? endDays,
+    Expression<int>? weekStart,
+    Expression<String>? zone,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (scale != null) 'scale': scale,
+      if (showDue != null) 'show_due': showDue,
+      if (startDays != null) 'start_days': startDays,
+      if (endDays != null) 'end_days': endDays,
+      if (weekStart != null) 'week_start': weekStart,
+      if (zone != null) 'zone': zone,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PreferencesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<int>? scale,
+    Value<bool>? showDue,
+    Value<int>? startDays,
+    Value<int>? endDays,
+    Value<int>? weekStart,
+    Value<String>? zone,
+    Value<int>? rowid,
+  }) {
+    return PreferencesCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      scale: scale ?? this.scale,
+      showDue: showDue ?? this.showDue,
+      startDays: startDays ?? this.startDays,
+      endDays: endDays ?? this.endDays,
+      weekStart: weekStart ?? this.weekStart,
+      zone: zone ?? this.zone,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (scale.present) {
+      map['scale'] = Variable<int>(scale.value);
+    }
+    if (showDue.present) {
+      map['show_due'] = Variable<bool>(showDue.value);
+    }
+    if (startDays.present) {
+      map['start_days'] = Variable<int>(startDays.value);
+    }
+    if (endDays.present) {
+      map['end_days'] = Variable<int>(endDays.value);
+    }
+    if (weekStart.present) {
+      map['week_start'] = Variable<int>(weekStart.value);
+    }
+    if (zone.present) {
+      map['zone'] = Variable<String>(zone.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PreferencesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('scale: $scale, ')
+          ..write('showDue: $showDue, ')
+          ..write('startDays: $startDays, ')
+          ..write('endDays: $endDays, ')
+          ..write('weekStart: $weekStart, ')
+          ..write('zone: $zone, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlannersTable extends Planners with TableInfo<$PlannersTable, Planner> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlannersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _visibleMeta = const VerificationMeta(
+    'visible',
+  );
+  @override
+  late final GeneratedColumn<bool> visible = GeneratedColumn<bool>(
+    'visible',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("visible" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    name,
+    color,
+    visible,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'planners';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Planner> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
+    }
+    if (data.containsKey('visible')) {
+      context.handle(
+        _visibleMeta,
+        visible.isAcceptableOrUnknown(data['visible']!, _visibleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_visibleMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Planner map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Planner(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      visible: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}visible'],
+      )!,
+    );
+  }
+
+  @override
+  $PlannersTable createAlias(String alias) {
+    return $PlannersTable(attachedDatabase, alias);
+  }
+}
+
+class Planner extends DataClass implements Insertable<Planner> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final String name;
+  final int color;
+  final bool visible;
+  const Planner({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    required this.name,
+    required this.color,
+    required this.visible,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['name'] = Variable<String>(name);
+    map['color'] = Variable<int>(color);
+    map['visible'] = Variable<bool>(visible);
+    return map;
+  }
+
+  PlannersCompanion toCompanion(bool nullToAbsent) {
+    return PlannersCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      name: Value(name),
+      color: Value(color),
+      visible: Value(visible),
+    );
+  }
+
+  factory Planner.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Planner(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<int>(json['color']),
+      visible: serializer.fromJson<bool>(json['visible']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<int>(color),
+      'visible': serializer.toJson<bool>(visible),
+    };
+  }
+
+  Planner copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    String? name,
+    int? color,
+    bool? visible,
+  }) => Planner(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    visible: visible ?? this.visible,
+  );
+  Planner copyWithCompanion(PlannersCompanion data) {
+    return Planner(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
+      visible: data.visible.present ? data.visible.value : this.visible,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Planner(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('visible: $visible')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    name,
+    color,
+    visible,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Planner &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.name == this.name &&
+          other.color == this.color &&
+          other.visible == this.visible);
+}
+
+class PlannersCompanion extends UpdateCompanion<Planner> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<String> name;
+  final Value<int> color;
+  final Value<bool> visible;
+  final Value<int> rowid;
+  const PlannersCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.name = const Value.absent(),
+    this.color = const Value.absent(),
+    this.visible = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlannersCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    required String name,
+    required int color,
+    required bool visible,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       name = Value(name),
+       color = Value(color),
+       visible = Value(visible);
+  static Insertable<Planner> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<String>? name,
+    Expression<int>? color,
+    Expression<bool>? visible,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (name != null) 'name': name,
+      if (color != null) 'color': color,
+      if (visible != null) 'visible': visible,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlannersCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<String>? name,
+    Value<int>? color,
+    Value<bool>? visible,
+    Value<int>? rowid,
+  }) {
+    return PlannersCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      name: name ?? this.name,
+      color: color ?? this.color,
+      visible: visible ?? this.visible,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (visible.present) {
+      map['visible'] = Variable<bool>(visible.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlannersCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('color: $color, ')
+          ..write('visible: $visible, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AppointmentsTable extends Appointments
+    with TableInfo<$AppointmentsTable, Appointment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppointmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _calendarIdMeta = const VerificationMeta(
+    'calendarId',
+  );
+  @override
+  late final GeneratedColumn<String> calendarId = GeneratedColumn<String>(
+    'calendar_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES planners (id)',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startsMeta = const VerificationMeta('starts');
+  @override
+  late final GeneratedColumn<String> starts = GeneratedColumn<String>(
+    'starts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsMeta = const VerificationMeta('ends');
+  @override
+  late final GeneratedColumn<String> ends = GeneratedColumn<String>(
+    'ends',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _zoneMeta = const VerificationMeta('zone');
+  @override
+  late final GeneratedColumn<String> zone = GeneratedColumn<String>(
+    'zone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _allDayMeta = const VerificationMeta('allDay');
+  @override
+  late final GeneratedColumn<bool> allDay = GeneratedColumn<bool>(
+    'all_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("all_day" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tasks (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    calendarId,
+    title,
+    starts,
+    ends,
+    zone,
+    allDay,
+    location,
+    notes,
+    color,
+    taskId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'appointments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Appointment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('calendar_id')) {
+      context.handle(
+        _calendarIdMeta,
+        calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_calendarIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('starts')) {
+      context.handle(
+        _startsMeta,
+        starts.isAcceptableOrUnknown(data['starts']!, _startsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsMeta);
+    }
+    if (data.containsKey('ends')) {
+      context.handle(
+        _endsMeta,
+        ends.isAcceptableOrUnknown(data['ends']!, _endsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endsMeta);
+    }
+    if (data.containsKey('zone')) {
+      context.handle(
+        _zoneMeta,
+        zone.isAcceptableOrUnknown(data['zone']!, _zoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_zoneMeta);
+    }
+    if (data.containsKey('all_day')) {
+      context.handle(
+        _allDayMeta,
+        allDay.isAcceptableOrUnknown(data['all_day']!, _allDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_allDayMeta);
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_notesMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Appointment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Appointment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      calendarId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      starts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts'],
+      )!,
+      ends: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends'],
+      )!,
+      zone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zone'],
+      )!,
+      allDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}all_day'],
+      )!,
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      ),
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+    );
+  }
+
+  @override
+  $AppointmentsTable createAlias(String alias) {
+    return $AppointmentsTable(attachedDatabase, alias);
+  }
+}
+
+class Appointment extends DataClass implements Insertable<Appointment> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final String calendarId;
+  final String title;
+  final String starts;
+  final String ends;
+  final String zone;
+  final bool allDay;
+  final String location;
+  final String notes;
+  final int? color;
+  final String? taskId;
+  const Appointment({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    required this.calendarId,
+    required this.title,
+    required this.starts,
+    required this.ends,
+    required this.zone,
+    required this.allDay,
+    required this.location,
+    required this.notes,
+    this.color,
+    this.taskId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['calendar_id'] = Variable<String>(calendarId);
+    map['title'] = Variable<String>(title);
+    map['starts'] = Variable<String>(starts);
+    map['ends'] = Variable<String>(ends);
+    map['zone'] = Variable<String>(zone);
+    map['all_day'] = Variable<bool>(allDay);
+    map['location'] = Variable<String>(location);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<int>(color);
+    }
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    return map;
+  }
+
+  AppointmentsCompanion toCompanion(bool nullToAbsent) {
+    return AppointmentsCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      calendarId: Value(calendarId),
+      title: Value(title),
+      starts: Value(starts),
+      ends: Value(ends),
+      zone: Value(zone),
+      allDay: Value(allDay),
+      location: Value(location),
+      notes: Value(notes),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+    );
+  }
+
+  factory Appointment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Appointment(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      calendarId: serializer.fromJson<String>(json['calendarId']),
+      title: serializer.fromJson<String>(json['title']),
+      starts: serializer.fromJson<String>(json['starts']),
+      ends: serializer.fromJson<String>(json['ends']),
+      zone: serializer.fromJson<String>(json['zone']),
+      allDay: serializer.fromJson<bool>(json['allDay']),
+      location: serializer.fromJson<String>(json['location']),
+      notes: serializer.fromJson<String>(json['notes']),
+      color: serializer.fromJson<int?>(json['color']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'calendarId': serializer.toJson<String>(calendarId),
+      'title': serializer.toJson<String>(title),
+      'starts': serializer.toJson<String>(starts),
+      'ends': serializer.toJson<String>(ends),
+      'zone': serializer.toJson<String>(zone),
+      'allDay': serializer.toJson<bool>(allDay),
+      'location': serializer.toJson<String>(location),
+      'notes': serializer.toJson<String>(notes),
+      'color': serializer.toJson<int?>(color),
+      'taskId': serializer.toJson<String?>(taskId),
+    };
+  }
+
+  Appointment copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    String? calendarId,
+    String? title,
+    String? starts,
+    String? ends,
+    String? zone,
+    bool? allDay,
+    String? location,
+    String? notes,
+    Value<int?> color = const Value.absent(),
+    Value<String?> taskId = const Value.absent(),
+  }) => Appointment(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    calendarId: calendarId ?? this.calendarId,
+    title: title ?? this.title,
+    starts: starts ?? this.starts,
+    ends: ends ?? this.ends,
+    zone: zone ?? this.zone,
+    allDay: allDay ?? this.allDay,
+    location: location ?? this.location,
+    notes: notes ?? this.notes,
+    color: color.present ? color.value : this.color,
+    taskId: taskId.present ? taskId.value : this.taskId,
+  );
+  Appointment copyWithCompanion(AppointmentsCompanion data) {
+    return Appointment(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      calendarId: data.calendarId.present
+          ? data.calendarId.value
+          : this.calendarId,
+      title: data.title.present ? data.title.value : this.title,
+      starts: data.starts.present ? data.starts.value : this.starts,
+      ends: data.ends.present ? data.ends.value : this.ends,
+      zone: data.zone.present ? data.zone.value : this.zone,
+      allDay: data.allDay.present ? data.allDay.value : this.allDay,
+      location: data.location.present ? data.location.value : this.location,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      color: data.color.present ? data.color.value : this.color,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Appointment(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('title: $title, ')
+          ..write('starts: $starts, ')
+          ..write('ends: $ends, ')
+          ..write('zone: $zone, ')
+          ..write('allDay: $allDay, ')
+          ..write('location: $location, ')
+          ..write('notes: $notes, ')
+          ..write('color: $color, ')
+          ..write('taskId: $taskId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    calendarId,
+    title,
+    starts,
+    ends,
+    zone,
+    allDay,
+    location,
+    notes,
+    color,
+    taskId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Appointment &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.calendarId == this.calendarId &&
+          other.title == this.title &&
+          other.starts == this.starts &&
+          other.ends == this.ends &&
+          other.zone == this.zone &&
+          other.allDay == this.allDay &&
+          other.location == this.location &&
+          other.notes == this.notes &&
+          other.color == this.color &&
+          other.taskId == this.taskId);
+}
+
+class AppointmentsCompanion extends UpdateCompanion<Appointment> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<String> calendarId;
+  final Value<String> title;
+  final Value<String> starts;
+  final Value<String> ends;
+  final Value<String> zone;
+  final Value<bool> allDay;
+  final Value<String> location;
+  final Value<String> notes;
+  final Value<int?> color;
+  final Value<String?> taskId;
+  final Value<int> rowid;
+  const AppointmentsCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.calendarId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.starts = const Value.absent(),
+    this.ends = const Value.absent(),
+    this.zone = const Value.absent(),
+    this.allDay = const Value.absent(),
+    this.location = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.color = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppointmentsCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    required String calendarId,
+    required String title,
+    required String starts,
+    required String ends,
+    required String zone,
+    required bool allDay,
+    required String location,
+    required String notes,
+    this.color = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       calendarId = Value(calendarId),
+       title = Value(title),
+       starts = Value(starts),
+       ends = Value(ends),
+       zone = Value(zone),
+       allDay = Value(allDay),
+       location = Value(location),
+       notes = Value(notes);
+  static Insertable<Appointment> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<String>? calendarId,
+    Expression<String>? title,
+    Expression<String>? starts,
+    Expression<String>? ends,
+    Expression<String>? zone,
+    Expression<bool>? allDay,
+    Expression<String>? location,
+    Expression<String>? notes,
+    Expression<int>? color,
+    Expression<String>? taskId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (calendarId != null) 'calendar_id': calendarId,
+      if (title != null) 'title': title,
+      if (starts != null) 'starts': starts,
+      if (ends != null) 'ends': ends,
+      if (zone != null) 'zone': zone,
+      if (allDay != null) 'all_day': allDay,
+      if (location != null) 'location': location,
+      if (notes != null) 'notes': notes,
+      if (color != null) 'color': color,
+      if (taskId != null) 'task_id': taskId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppointmentsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<String>? calendarId,
+    Value<String>? title,
+    Value<String>? starts,
+    Value<String>? ends,
+    Value<String>? zone,
+    Value<bool>? allDay,
+    Value<String>? location,
+    Value<String>? notes,
+    Value<int?>? color,
+    Value<String?>? taskId,
+    Value<int>? rowid,
+  }) {
+    return AppointmentsCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      calendarId: calendarId ?? this.calendarId,
+      title: title ?? this.title,
+      starts: starts ?? this.starts,
+      ends: ends ?? this.ends,
+      zone: zone ?? this.zone,
+      allDay: allDay ?? this.allDay,
+      location: location ?? this.location,
+      notes: notes ?? this.notes,
+      color: color ?? this.color,
+      taskId: taskId ?? this.taskId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (calendarId.present) {
+      map['calendar_id'] = Variable<String>(calendarId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (starts.present) {
+      map['starts'] = Variable<String>(starts.value);
+    }
+    if (ends.present) {
+      map['ends'] = Variable<String>(ends.value);
+    }
+    if (zone.present) {
+      map['zone'] = Variable<String>(zone.value);
+    }
+    if (allDay.present) {
+      map['all_day'] = Variable<bool>(allDay.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppointmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('title: $title, ')
+          ..write('starts: $starts, ')
+          ..write('ends: $ends, ')
+          ..write('zone: $zone, ')
+          ..write('allDay: $allDay, ')
+          ..write('location: $location, ')
+          ..write('notes: $notes, ')
+          ..write('color: $color, ')
+          ..write('taskId: $taskId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MilestonesTable extends Milestones
+    with TableInfo<$MilestonesTable, Milestone> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MilestonesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES appointments (id)',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<String> target = GeneratedColumn<String>(
+    'target',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tasks (id)',
+    ),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _annualMeta = const VerificationMeta('annual');
+  @override
+  late final GeneratedColumn<bool> annual = GeneratedColumn<bool>(
+    'annual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("annual" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _archivedUsMeta = const VerificationMeta(
+    'archivedUs',
+  );
+  @override
+  late final GeneratedColumn<int> archivedUs = GeneratedColumn<int>(
+    'archived_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    eventId,
+    name,
+    target,
+    taskId,
+    notes,
+    color,
+    pinned,
+    annual,
+    archivedUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'milestones';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Milestone> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_notesMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinnedMeta);
+    }
+    if (data.containsKey('annual')) {
+      context.handle(
+        _annualMeta,
+        annual.isAcceptableOrUnknown(data['annual']!, _annualMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_annualMeta);
+    }
+    if (data.containsKey('archived_us')) {
+      context.handle(
+        _archivedUsMeta,
+        archivedUs.isAcceptableOrUnknown(data['archived_us']!, _archivedUsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Milestone map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Milestone(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target'],
+      ),
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      annual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}annual'],
+      )!,
+      archivedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived_us'],
+      ),
+    );
+  }
+
+  @override
+  $MilestonesTable createAlias(String alias) {
+    return $MilestonesTable(attachedDatabase, alias);
+  }
+}
+
+class Milestone extends DataClass implements Insertable<Milestone> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final String? eventId;
+  final String name;
+  final String? target;
+  final String? taskId;
+  final String notes;
+  final int color;
+  final bool pinned;
+  final bool annual;
+  final int? archivedUs;
+  const Milestone({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    this.eventId,
+    required this.name,
+    this.target,
+    this.taskId,
+    required this.notes,
+    required this.color,
+    required this.pinned,
+    required this.annual,
+    this.archivedUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || eventId != null) {
+      map['event_id'] = Variable<String>(eventId);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || target != null) {
+      map['target'] = Variable<String>(target);
+    }
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['color'] = Variable<int>(color);
+    map['pinned'] = Variable<bool>(pinned);
+    map['annual'] = Variable<bool>(annual);
+    if (!nullToAbsent || archivedUs != null) {
+      map['archived_us'] = Variable<int>(archivedUs);
+    }
+    return map;
+  }
+
+  MilestonesCompanion toCompanion(bool nullToAbsent) {
+    return MilestonesCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      eventId: eventId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventId),
+      name: Value(name),
+      target: target == null && nullToAbsent
+          ? const Value.absent()
+          : Value(target),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+      notes: Value(notes),
+      color: Value(color),
+      pinned: Value(pinned),
+      annual: Value(annual),
+      archivedUs: archivedUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedUs),
+    );
+  }
+
+  factory Milestone.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Milestone(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      eventId: serializer.fromJson<String?>(json['eventId']),
+      name: serializer.fromJson<String>(json['name']),
+      target: serializer.fromJson<String?>(json['target']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+      notes: serializer.fromJson<String>(json['notes']),
+      color: serializer.fromJson<int>(json['color']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      annual: serializer.fromJson<bool>(json['annual']),
+      archivedUs: serializer.fromJson<int?>(json['archivedUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'eventId': serializer.toJson<String?>(eventId),
+      'name': serializer.toJson<String>(name),
+      'target': serializer.toJson<String?>(target),
+      'taskId': serializer.toJson<String?>(taskId),
+      'notes': serializer.toJson<String>(notes),
+      'color': serializer.toJson<int>(color),
+      'pinned': serializer.toJson<bool>(pinned),
+      'annual': serializer.toJson<bool>(annual),
+      'archivedUs': serializer.toJson<int?>(archivedUs),
+    };
+  }
+
+  Milestone copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    Value<String?> eventId = const Value.absent(),
+    String? name,
+    Value<String?> target = const Value.absent(),
+    Value<String?> taskId = const Value.absent(),
+    String? notes,
+    int? color,
+    bool? pinned,
+    bool? annual,
+    Value<int?> archivedUs = const Value.absent(),
+  }) => Milestone(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    eventId: eventId.present ? eventId.value : this.eventId,
+    name: name ?? this.name,
+    target: target.present ? target.value : this.target,
+    taskId: taskId.present ? taskId.value : this.taskId,
+    notes: notes ?? this.notes,
+    color: color ?? this.color,
+    pinned: pinned ?? this.pinned,
+    annual: annual ?? this.annual,
+    archivedUs: archivedUs.present ? archivedUs.value : this.archivedUs,
+  );
+  Milestone copyWithCompanion(MilestonesCompanion data) {
+    return Milestone(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      name: data.name.present ? data.name.value : this.name,
+      target: data.target.present ? data.target.value : this.target,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      color: data.color.present ? data.color.value : this.color,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      annual: data.annual.present ? data.annual.value : this.annual,
+      archivedUs: data.archivedUs.present
+          ? data.archivedUs.value
+          : this.archivedUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Milestone(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('eventId: $eventId, ')
+          ..write('name: $name, ')
+          ..write('target: $target, ')
+          ..write('taskId: $taskId, ')
+          ..write('notes: $notes, ')
+          ..write('color: $color, ')
+          ..write('pinned: $pinned, ')
+          ..write('annual: $annual, ')
+          ..write('archivedUs: $archivedUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    eventId,
+    name,
+    target,
+    taskId,
+    notes,
+    color,
+    pinned,
+    annual,
+    archivedUs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Milestone &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.eventId == this.eventId &&
+          other.name == this.name &&
+          other.target == this.target &&
+          other.taskId == this.taskId &&
+          other.notes == this.notes &&
+          other.color == this.color &&
+          other.pinned == this.pinned &&
+          other.annual == this.annual &&
+          other.archivedUs == this.archivedUs);
+}
+
+class MilestonesCompanion extends UpdateCompanion<Milestone> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<String?> eventId;
+  final Value<String> name;
+  final Value<String?> target;
+  final Value<String?> taskId;
+  final Value<String> notes;
+  final Value<int> color;
+  final Value<bool> pinned;
+  final Value<bool> annual;
+  final Value<int?> archivedUs;
+  final Value<int> rowid;
+  const MilestonesCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.eventId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.target = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.color = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.annual = const Value.absent(),
+    this.archivedUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MilestonesCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    this.eventId = const Value.absent(),
+    required String name,
+    this.target = const Value.absent(),
+    this.taskId = const Value.absent(),
+    required String notes,
+    required int color,
+    required bool pinned,
+    required bool annual,
+    this.archivedUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       name = Value(name),
+       notes = Value(notes),
+       color = Value(color),
+       pinned = Value(pinned),
+       annual = Value(annual);
+  static Insertable<Milestone> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<String>? eventId,
+    Expression<String>? name,
+    Expression<String>? target,
+    Expression<String>? taskId,
+    Expression<String>? notes,
+    Expression<int>? color,
+    Expression<bool>? pinned,
+    Expression<bool>? annual,
+    Expression<int>? archivedUs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (eventId != null) 'event_id': eventId,
+      if (name != null) 'name': name,
+      if (target != null) 'target': target,
+      if (taskId != null) 'task_id': taskId,
+      if (notes != null) 'notes': notes,
+      if (color != null) 'color': color,
+      if (pinned != null) 'pinned': pinned,
+      if (annual != null) 'annual': annual,
+      if (archivedUs != null) 'archived_us': archivedUs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MilestonesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<String?>? eventId,
+    Value<String>? name,
+    Value<String?>? target,
+    Value<String?>? taskId,
+    Value<String>? notes,
+    Value<int>? color,
+    Value<bool>? pinned,
+    Value<bool>? annual,
+    Value<int?>? archivedUs,
+    Value<int>? rowid,
+  }) {
+    return MilestonesCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      eventId: eventId ?? this.eventId,
+      name: name ?? this.name,
+      target: target ?? this.target,
+      taskId: taskId ?? this.taskId,
+      notes: notes ?? this.notes,
+      color: color ?? this.color,
+      pinned: pinned ?? this.pinned,
+      annual: annual ?? this.annual,
+      archivedUs: archivedUs ?? this.archivedUs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<String>(target.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (annual.present) {
+      map['annual'] = Variable<bool>(annual.value);
+    }
+    if (archivedUs.present) {
+      map['archived_us'] = Variable<int>(archivedUs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilestonesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('eventId: $eventId, ')
+          ..write('name: $name, ')
+          ..write('target: $target, ')
+          ..write('taskId: $taskId, ')
+          ..write('notes: $notes, ')
+          ..write('color: $color, ')
+          ..write('pinned: $pinned, ')
+          ..write('annual: $annual, ')
+          ..write('archivedUs: $archivedUs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AgendaDatabase extends GeneratedDatabase {
   _$AgendaDatabase(QueryExecutor e) : super(e);
   $AgendaDatabaseManager get managers => $AgendaDatabaseManager(this);
@@ -2740,6 +5754,10 @@ abstract class _$AgendaDatabase extends GeneratedDatabase {
   late final $TaskListsTable taskLists = $TaskListsTable(this);
   late final $TasksTable tasks = $TasksTable(this);
   late final $ChangesTable changes = $ChangesTable(this);
+  late final $PreferencesTable preferences = $PreferencesTable(this);
+  late final $PlannersTable planners = $PlannersTable(this);
+  late final $AppointmentsTable appointments = $AppointmentsTable(this);
+  late final $MilestonesTable milestones = $MilestonesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2749,6 +5767,10 @@ abstract class _$AgendaDatabase extends GeneratedDatabase {
     taskLists,
     tasks,
     changes,
+    preferences,
+    planners,
+    appointments,
+    milestones,
   ];
 }
 
@@ -3398,6 +6420,42 @@ final class $$TasksTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$AppointmentsTable, List<Appointment>>
+  _appointmentsRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.appointments,
+    aliasName: 'tasks__id__appointments__task_id',
+  );
+
+  $$AppointmentsTableProcessedTableManager get appointmentsRefs {
+    final manager = $$AppointmentsTableTableManager(
+      $_db,
+      $_db.appointments,
+    ).filter((f) => f.taskId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_appointmentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MilestonesTable, List<Milestone>>
+  _milestonesRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.milestones,
+    aliasName: 'tasks__id__milestones__task_id',
+  );
+
+  $$MilestonesTableProcessedTableManager get milestonesRefs {
+    final manager = $$MilestonesTableTableManager(
+      $_db,
+      $_db.milestones,
+    ).filter((f) => f.taskId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_milestonesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TasksTableFilterComposer
@@ -3568,6 +6626,56 @@ class $$TasksTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> appointmentsRefs(
+    Expression<bool> Function($$AppointmentsTableFilterComposer f) f,
+  ) {
+    final $$AppointmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> milestonesRefs(
+    Expression<bool> Function($$MilestonesTableFilterComposer f) f,
+  ) {
+    final $$MilestonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestones,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonesTableFilterComposer(
+            $db: $db,
+            $table: $db.milestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -3875,6 +6983,56 @@ class $$TasksTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> appointmentsRefs<T extends Object>(
+    Expression<T> Function($$AppointmentsTableAnnotationComposer a) f,
+  ) {
+    final $$AppointmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> milestonesRefs<T extends Object>(
+    Expression<T> Function($$MilestonesTableAnnotationComposer a) f,
+  ) {
+    final $$MilestonesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestones,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.milestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TasksTableTableManager
@@ -3890,7 +7048,12 @@ class $$TasksTableTableManager
           $$TasksTableUpdateCompanionBuilder,
           (Task, $$TasksTableReferences),
           Task,
-          PrefetchHooks Function({bool listId, bool parentId})
+          PrefetchHooks Function({
+            bool listId,
+            bool parentId,
+            bool appointmentsRefs,
+            bool milestonesRefs,
+          })
         > {
   $$TasksTableTableManager(_$AgendaDatabase db, $TasksTable table)
     : super(
@@ -4023,58 +7186,106 @@ class $$TasksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({listId = false, parentId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (listId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.listId,
-                        referencedTable: $$TasksTableReferences._listIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$TasksTableReferences
-                            ._listIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (parentId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.parentId,
-                        referencedTable: $$TasksTableReferences._parentIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$TasksTableReferences
-                            ._parentIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                listId = false,
+                parentId = false,
+                appointmentsRefs = false,
+                milestonesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (appointmentsRefs) db.appointments,
+                    if (milestonesRefs) db.milestones,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (listId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.listId,
+                            referencedTable: $$TasksTableReferences
+                                ._listIdTable(db),
+                            referencedColumn: $$TasksTableReferences
+                                ._listIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (parentId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.parentId,
+                            referencedTable: $$TasksTableReferences
+                                ._parentIdTable(db),
+                            referencedColumn: $$TasksTableReferences
+                                ._parentIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (appointmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Task,
+                          $TasksTable,
+                          Appointment,
+                          $AppointmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TasksTableReferences
+                              ._appointmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TasksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).appointmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'task_id',
+                          typedResults: items,
+                        ),
+                      if (milestonesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Task,
+                          $TasksTable,
+                          Milestone,
+                          $MilestonesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TasksTableReferences
+                              ._milestonesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TasksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).milestonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'task_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4091,7 +7302,12 @@ typedef $$TasksTableProcessedTableManager =
       $$TasksTableUpdateCompanionBuilder,
       (Task, $$TasksTableReferences),
       Task,
-      PrefetchHooks Function({bool listId, bool parentId})
+      PrefetchHooks Function({
+        bool listId,
+        bool parentId,
+        bool appointmentsRefs,
+        bool milestonesRefs,
+      })
     >;
 typedef $$ChangesTableCreateCompanionBuilder = ChangesCompanion Function({
   required String id,
@@ -4378,6 +7594,2026 @@ typedef $$ChangesTableProcessedTableManager =
       Change,
       PrefetchHooks Function()
     >;
+typedef $$PreferencesTableCreateCompanionBuilder =
+    PreferencesCompanion Function({
+      required String id,
+      required int createdUs,
+      required int updatedUs,
+      required int version,
+      required String modifiedBy,
+      Value<bool> deleted,
+      Value<int> scale,
+      Value<bool> showDue,
+      required int startDays,
+      required int endDays,
+      required int weekStart,
+      required String zone,
+      Value<int> rowid,
+    });
+typedef $$PreferencesTableUpdateCompanionBuilder =
+    PreferencesCompanion Function({
+      Value<String> id,
+      Value<int> createdUs,
+      Value<int> updatedUs,
+      Value<int> version,
+      Value<String> modifiedBy,
+      Value<bool> deleted,
+      Value<int> scale,
+      Value<bool> showDue,
+      Value<int> startDays,
+      Value<int> endDays,
+      Value<int> weekStart,
+      Value<String> zone,
+      Value<int> rowid,
+    });
+
+class $$PreferencesTableFilterComposer
+    extends Composer<_$AgendaDatabase, $PreferencesTable> {
+  $$PreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scale => $composableBuilder(
+    column: $table.scale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showDue => $composableBuilder(
+    column: $table.showDue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startDays => $composableBuilder(
+    column: $table.startDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get endDays => $composableBuilder(
+    column: $table.endDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekStart => $composableBuilder(
+    column: $table.weekStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PreferencesTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $PreferencesTable> {
+  $$PreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scale => $composableBuilder(
+    column: $table.scale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get showDue => $composableBuilder(
+    column: $table.showDue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startDays => $composableBuilder(
+    column: $table.startDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endDays => $composableBuilder(
+    column: $table.endDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekStart => $composableBuilder(
+    column: $table.weekStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PreferencesTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $PreferencesTable> {
+  $$PreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<int> get scale =>
+      $composableBuilder(column: $table.scale, builder: (column) => column);
+
+  GeneratedColumn<bool> get showDue =>
+      $composableBuilder(column: $table.showDue, builder: (column) => column);
+
+  GeneratedColumn<int> get startDays =>
+      $composableBuilder(column: $table.startDays, builder: (column) => column);
+
+  GeneratedColumn<int> get endDays =>
+      $composableBuilder(column: $table.endDays, builder: (column) => column);
+
+  GeneratedColumn<int> get weekStart =>
+      $composableBuilder(column: $table.weekStart, builder: (column) => column);
+
+  GeneratedColumn<String> get zone =>
+      $composableBuilder(column: $table.zone, builder: (column) => column);
+}
+
+class $$PreferencesTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $PreferencesTable,
+          Preference,
+          $$PreferencesTableFilterComposer,
+          $$PreferencesTableOrderingComposer,
+          $$PreferencesTableAnnotationComposer,
+          $$PreferencesTableCreateCompanionBuilder,
+          $$PreferencesTableUpdateCompanionBuilder,
+          (
+            Preference,
+            BaseReferences<_$AgendaDatabase, $PreferencesTable, Preference>,
+          ),
+          Preference,
+          PrefetchHooks Function()
+        > {
+  $$PreferencesTableTableManager(_$AgendaDatabase db, $PreferencesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PreferencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PreferencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PreferencesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> scale = const Value.absent(),
+                Value<bool> showDue = const Value.absent(),
+                Value<int> startDays = const Value.absent(),
+                Value<int> endDays = const Value.absent(),
+                Value<int> weekStart = const Value.absent(),
+                Value<String> zone = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PreferencesCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                scale: scale,
+                showDue: showDue,
+                startDays: startDays,
+                endDays: endDays,
+                weekStart: weekStart,
+                zone: zone,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                Value<int> scale = const Value.absent(),
+                Value<bool> showDue = const Value.absent(),
+                required int startDays,
+                required int endDays,
+                required int weekStart,
+                required String zone,
+                Value<int> rowid = const Value.absent(),
+              }) => PreferencesCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                scale: scale,
+                showDue: showDue,
+                startDays: startDays,
+                endDays: endDays,
+                weekStart: weekStart,
+                zone: zone,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PreferencesTable, Preference>(table),
+                  BaseReferences<
+                    _$AgendaDatabase,
+                    $PreferencesTable,
+                    Preference
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PreferencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $PreferencesTable,
+      Preference,
+      $$PreferencesTableFilterComposer,
+      $$PreferencesTableOrderingComposer,
+      $$PreferencesTableAnnotationComposer,
+      $$PreferencesTableCreateCompanionBuilder,
+      $$PreferencesTableUpdateCompanionBuilder,
+      (
+        Preference,
+        BaseReferences<_$AgendaDatabase, $PreferencesTable, Preference>,
+      ),
+      Preference,
+      PrefetchHooks Function()
+    >;
+typedef $$PlannersTableCreateCompanionBuilder = PlannersCompanion Function({
+  required String id,
+  required int createdUs,
+  required int updatedUs,
+  required int version,
+  required String modifiedBy,
+  Value<bool> deleted,
+  required String name,
+  required int color,
+  required bool visible,
+  Value<int> rowid,
+});
+typedef $$PlannersTableUpdateCompanionBuilder = PlannersCompanion Function({
+  Value<String> id,
+  Value<int> createdUs,
+  Value<int> updatedUs,
+  Value<int> version,
+  Value<String> modifiedBy,
+  Value<bool> deleted,
+  Value<String> name,
+  Value<int> color,
+  Value<bool> visible,
+  Value<int> rowid,
+});
+
+final class $$PlannersTableReferences
+    extends BaseReferences<_$AgendaDatabase, $PlannersTable, Planner> {
+  $$PlannersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$AppointmentsTable, List<Appointment>>
+  _appointmentsRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.appointments,
+    aliasName: 'planners__id__appointments__calendar_id',
+  );
+
+  $$AppointmentsTableProcessedTableManager get appointmentsRefs {
+    final manager = $$AppointmentsTableTableManager(
+      $_db,
+      $_db.appointments,
+    ).filter((f) => f.calendarId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_appointmentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PlannersTableFilterComposer
+    extends Composer<_$AgendaDatabase, $PlannersTable> {
+  $$PlannersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get visible => $composableBuilder(
+    column: $table.visible,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> appointmentsRefs(
+    Expression<bool> Function($$AppointmentsTableFilterComposer f) f,
+  ) {
+    final $$AppointmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.calendarId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PlannersTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $PlannersTable> {
+  $$PlannersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get visible => $composableBuilder(
+    column: $table.visible,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlannersTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $PlannersTable> {
+  $$PlannersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<bool> get visible =>
+      $composableBuilder(column: $table.visible, builder: (column) => column);
+
+  Expression<T> appointmentsRefs<T extends Object>(
+    Expression<T> Function($$AppointmentsTableAnnotationComposer a) f,
+  ) {
+    final $$AppointmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.calendarId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PlannersTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $PlannersTable,
+          Planner,
+          $$PlannersTableFilterComposer,
+          $$PlannersTableOrderingComposer,
+          $$PlannersTableAnnotationComposer,
+          $$PlannersTableCreateCompanionBuilder,
+          $$PlannersTableUpdateCompanionBuilder,
+          (Planner, $$PlannersTableReferences),
+          Planner,
+          PrefetchHooks Function({bool appointmentsRefs})
+        > {
+  $$PlannersTableTableManager(_$AgendaDatabase db, $PlannersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlannersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlannersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlannersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<bool> visible = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlannersCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                name: name,
+                color: color,
+                visible: visible,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                required String name,
+                required int color,
+                required bool visible,
+                Value<int> rowid = const Value.absent(),
+              }) => PlannersCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                name: name,
+                color: color,
+                visible: visible,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlannersTable, Planner>(table),
+                  $$PlannersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({appointmentsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (appointmentsRefs) db.appointments],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (appointmentsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Planner,
+                      $PlannersTable,
+                      Appointment,
+                      $AppointmentsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PlannersTableReferences
+                          ._appointmentsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$PlannersTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).appointmentsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'calendar_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlannersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $PlannersTable,
+      Planner,
+      $$PlannersTableFilterComposer,
+      $$PlannersTableOrderingComposer,
+      $$PlannersTableAnnotationComposer,
+      $$PlannersTableCreateCompanionBuilder,
+      $$PlannersTableUpdateCompanionBuilder,
+      (Planner, $$PlannersTableReferences),
+      Planner,
+      PrefetchHooks Function({bool appointmentsRefs})
+    >;
+typedef $$AppointmentsTableCreateCompanionBuilder =
+    AppointmentsCompanion Function({
+      required String id,
+      required int createdUs,
+      required int updatedUs,
+      required int version,
+      required String modifiedBy,
+      Value<bool> deleted,
+      required String calendarId,
+      required String title,
+      required String starts,
+      required String ends,
+      required String zone,
+      required bool allDay,
+      required String location,
+      required String notes,
+      Value<int?> color,
+      Value<String?> taskId,
+      Value<int> rowid,
+    });
+typedef $$AppointmentsTableUpdateCompanionBuilder =
+    AppointmentsCompanion Function({
+      Value<String> id,
+      Value<int> createdUs,
+      Value<int> updatedUs,
+      Value<int> version,
+      Value<String> modifiedBy,
+      Value<bool> deleted,
+      Value<String> calendarId,
+      Value<String> title,
+      Value<String> starts,
+      Value<String> ends,
+      Value<String> zone,
+      Value<bool> allDay,
+      Value<String> location,
+      Value<String> notes,
+      Value<int?> color,
+      Value<String?> taskId,
+      Value<int> rowid,
+    });
+
+final class $$AppointmentsTableReferences
+    extends BaseReferences<_$AgendaDatabase, $AppointmentsTable, Appointment> {
+  $$AppointmentsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PlannersTable _calendarIdTable(_$AgendaDatabase db) =>
+      db.planners.createAlias('appointments__calendar_id__planners__id');
+
+  $$PlannersTableProcessedTableManager get calendarId {
+    final $_column = $_itemColumn<String>('calendar_id')!;
+
+    final manager = $$PlannersTableTableManager(
+      $_db,
+      $_db.planners,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_calendarIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TasksTable _taskIdTable(_$AgendaDatabase db) =>
+      db.tasks.createAlias('appointments__task_id__tasks__id');
+
+  $$TasksTableProcessedTableManager? get taskId {
+    final $_column = $_itemColumn<String>('task_id');
+    if ($_column == null) return null;
+    final manager = $$TasksTableTableManager(
+      $_db,
+      $_db.tasks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_taskIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$MilestonesTable, List<Milestone>>
+  _milestonesRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.milestones,
+    aliasName: 'appointments__id__milestones__event_id',
+  );
+
+  $$MilestonesTableProcessedTableManager get milestonesRefs {
+    final manager = $$MilestonesTableTableManager(
+      $_db,
+      $_db.milestones,
+    ).filter((f) => f.eventId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_milestonesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AppointmentsTableFilterComposer
+    extends Composer<_$AgendaDatabase, $AppointmentsTable> {
+  $$AppointmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get starts => $composableBuilder(
+    column: $table.starts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ends => $composableBuilder(
+    column: $table.ends,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allDay => $composableBuilder(
+    column: $table.allDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PlannersTableFilterComposer get calendarId {
+    final $$PlannersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.calendarId,
+      referencedTable: $db.planners,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlannersTableFilterComposer(
+            $db: $db,
+            $table: $db.planners,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableFilterComposer get taskId {
+    final $$TasksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableFilterComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> milestonesRefs(
+    Expression<bool> Function($$MilestonesTableFilterComposer f) f,
+  ) {
+    final $$MilestonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestones,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonesTableFilterComposer(
+            $db: $db,
+            $table: $db.milestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AppointmentsTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $AppointmentsTable> {
+  $$AppointmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get starts => $composableBuilder(
+    column: $table.starts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ends => $composableBuilder(
+    column: $table.ends,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get allDay => $composableBuilder(
+    column: $table.allDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PlannersTableOrderingComposer get calendarId {
+    final $$PlannersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.calendarId,
+      referencedTable: $db.planners,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlannersTableOrderingComposer(
+            $db: $db,
+            $table: $db.planners,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableOrderingComposer get taskId {
+    final $$TasksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AppointmentsTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $AppointmentsTable> {
+  $$AppointmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get starts =>
+      $composableBuilder(column: $table.starts, builder: (column) => column);
+
+  GeneratedColumn<String> get ends =>
+      $composableBuilder(column: $table.ends, builder: (column) => column);
+
+  GeneratedColumn<String> get zone =>
+      $composableBuilder(column: $table.zone, builder: (column) => column);
+
+  GeneratedColumn<bool> get allDay =>
+      $composableBuilder(column: $table.allDay, builder: (column) => column);
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  $$PlannersTableAnnotationComposer get calendarId {
+    final $$PlannersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.calendarId,
+      referencedTable: $db.planners,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlannersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planners,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableAnnotationComposer get taskId {
+    final $$TasksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> milestonesRefs<T extends Object>(
+    Expression<T> Function($$MilestonesTableAnnotationComposer a) f,
+  ) {
+    final $$MilestonesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.milestones,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MilestonesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.milestones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AppointmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $AppointmentsTable,
+          Appointment,
+          $$AppointmentsTableFilterComposer,
+          $$AppointmentsTableOrderingComposer,
+          $$AppointmentsTableAnnotationComposer,
+          $$AppointmentsTableCreateCompanionBuilder,
+          $$AppointmentsTableUpdateCompanionBuilder,
+          (Appointment, $$AppointmentsTableReferences),
+          Appointment,
+          PrefetchHooks Function({
+            bool calendarId,
+            bool taskId,
+            bool milestonesRefs,
+          })
+        > {
+  $$AppointmentsTableTableManager(_$AgendaDatabase db, $AppointmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppointmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppointmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppointmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> calendarId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> starts = const Value.absent(),
+                Value<String> ends = const Value.absent(),
+                Value<String> zone = const Value.absent(),
+                Value<bool> allDay = const Value.absent(),
+                Value<String> location = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int?> color = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppointmentsCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                calendarId: calendarId,
+                title: title,
+                starts: starts,
+                ends: ends,
+                zone: zone,
+                allDay: allDay,
+                location: location,
+                notes: notes,
+                color: color,
+                taskId: taskId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                required String calendarId,
+                required String title,
+                required String starts,
+                required String ends,
+                required String zone,
+                required bool allDay,
+                required String location,
+                required String notes,
+                Value<int?> color = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppointmentsCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                calendarId: calendarId,
+                title: title,
+                starts: starts,
+                ends: ends,
+                zone: zone,
+                allDay: allDay,
+                location: location,
+                notes: notes,
+                color: color,
+                taskId: taskId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AppointmentsTable, Appointment>(table),
+                  $$AppointmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({calendarId = false, taskId = false, milestonesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (milestonesRefs) db.milestones],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (calendarId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.calendarId,
+                            referencedTable: $$AppointmentsTableReferences
+                                ._calendarIdTable(db),
+                            referencedColumn: $$AppointmentsTableReferences
+                                ._calendarIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (taskId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.taskId,
+                            referencedTable: $$AppointmentsTableReferences
+                                ._taskIdTable(db),
+                            referencedColumn: $$AppointmentsTableReferences
+                                ._taskIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (milestonesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Appointment,
+                          $AppointmentsTable,
+                          Milestone,
+                          $MilestonesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AppointmentsTableReferences
+                              ._milestonesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AppointmentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).milestonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$AppointmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $AppointmentsTable,
+      Appointment,
+      $$AppointmentsTableFilterComposer,
+      $$AppointmentsTableOrderingComposer,
+      $$AppointmentsTableAnnotationComposer,
+      $$AppointmentsTableCreateCompanionBuilder,
+      $$AppointmentsTableUpdateCompanionBuilder,
+      (Appointment, $$AppointmentsTableReferences),
+      Appointment,
+      PrefetchHooks Function({
+        bool calendarId,
+        bool taskId,
+        bool milestonesRefs,
+      })
+    >;
+typedef $$MilestonesTableCreateCompanionBuilder = MilestonesCompanion Function({
+  required String id,
+  required int createdUs,
+  required int updatedUs,
+  required int version,
+  required String modifiedBy,
+  Value<bool> deleted,
+  Value<String?> eventId,
+  required String name,
+  Value<String?> target,
+  Value<String?> taskId,
+  required String notes,
+  required int color,
+  required bool pinned,
+  required bool annual,
+  Value<int?> archivedUs,
+  Value<int> rowid,
+});
+typedef $$MilestonesTableUpdateCompanionBuilder = MilestonesCompanion Function({
+  Value<String> id,
+  Value<int> createdUs,
+  Value<int> updatedUs,
+  Value<int> version,
+  Value<String> modifiedBy,
+  Value<bool> deleted,
+  Value<String?> eventId,
+  Value<String> name,
+  Value<String?> target,
+  Value<String?> taskId,
+  Value<String> notes,
+  Value<int> color,
+  Value<bool> pinned,
+  Value<bool> annual,
+  Value<int?> archivedUs,
+  Value<int> rowid,
+});
+
+final class $$MilestonesTableReferences
+    extends BaseReferences<_$AgendaDatabase, $MilestonesTable, Milestone> {
+  $$MilestonesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $AppointmentsTable _eventIdTable(_$AgendaDatabase db) =>
+      db.appointments.createAlias('milestones__event_id__appointments__id');
+
+  $$AppointmentsTableProcessedTableManager? get eventId {
+    final $_column = $_itemColumn<String>('event_id');
+    if ($_column == null) return null;
+    final manager = $$AppointmentsTableTableManager(
+      $_db,
+      $_db.appointments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TasksTable _taskIdTable(_$AgendaDatabase db) =>
+      db.tasks.createAlias('milestones__task_id__tasks__id');
+
+  $$TasksTableProcessedTableManager? get taskId {
+    final $_column = $_itemColumn<String>('task_id');
+    if ($_column == null) return null;
+    final manager = $$TasksTableTableManager(
+      $_db,
+      $_db.tasks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_taskIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MilestonesTableFilterComposer
+    extends Composer<_$AgendaDatabase, $MilestonesTable> {
+  $$MilestonesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get annual => $composableBuilder(
+    column: $table.annual,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AppointmentsTableFilterComposer get eventId {
+    final $$AppointmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableFilterComposer get taskId {
+    final $$TasksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableFilterComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MilestonesTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $MilestonesTable> {
+  $$MilestonesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get annual => $composableBuilder(
+    column: $table.annual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AppointmentsTableOrderingComposer get eventId {
+    final $$AppointmentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableOrderingComposer get taskId {
+    final $$TasksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MilestonesTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $MilestonesTable> {
+  $$MilestonesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<bool> get annual =>
+      $composableBuilder(column: $table.annual, builder: (column) => column);
+
+  GeneratedColumn<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => column,
+  );
+
+  $$AppointmentsTableAnnotationComposer get eventId {
+    final $$AppointmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.appointments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppointmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.appointments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableAnnotationComposer get taskId {
+    final $$TasksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MilestonesTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $MilestonesTable,
+          Milestone,
+          $$MilestonesTableFilterComposer,
+          $$MilestonesTableOrderingComposer,
+          $$MilestonesTableAnnotationComposer,
+          $$MilestonesTableCreateCompanionBuilder,
+          $$MilestonesTableUpdateCompanionBuilder,
+          (Milestone, $$MilestonesTableReferences),
+          Milestone,
+          PrefetchHooks Function({bool eventId, bool taskId})
+        > {
+  $$MilestonesTableTableManager(_$AgendaDatabase db, $MilestonesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MilestonesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MilestonesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MilestonesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> eventId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> target = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<bool> annual = const Value.absent(),
+                Value<int?> archivedUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MilestonesCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                eventId: eventId,
+                name: name,
+                target: target,
+                taskId: taskId,
+                notes: notes,
+                color: color,
+                pinned: pinned,
+                annual: annual,
+                archivedUs: archivedUs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                Value<String?> eventId = const Value.absent(),
+                required String name,
+                Value<String?> target = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                required String notes,
+                required int color,
+                required bool pinned,
+                required bool annual,
+                Value<int?> archivedUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MilestonesCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                eventId: eventId,
+                name: name,
+                target: target,
+                taskId: taskId,
+                notes: notes,
+                color: color,
+                pinned: pinned,
+                annual: annual,
+                archivedUs: archivedUs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MilestonesTable, Milestone>(table),
+                  $$MilestonesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eventId = false, taskId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eventId,
+                        referencedTable: $$MilestonesTableReferences
+                            ._eventIdTable(db),
+                        referencedColumn: $$MilestonesTableReferences
+                            ._eventIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (taskId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.taskId,
+                        referencedTable: $$MilestonesTableReferences
+                            ._taskIdTable(db),
+                        referencedColumn: $$MilestonesTableReferences
+                            ._taskIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MilestonesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $MilestonesTable,
+      Milestone,
+      $$MilestonesTableFilterComposer,
+      $$MilestonesTableOrderingComposer,
+      $$MilestonesTableAnnotationComposer,
+      $$MilestonesTableCreateCompanionBuilder,
+      $$MilestonesTableUpdateCompanionBuilder,
+      (Milestone, $$MilestonesTableReferences),
+      Milestone,
+      PrefetchHooks Function({bool eventId, bool taskId})
+    >;
 
 class $AgendaDatabaseManager {
   final _$AgendaDatabase _db;
@@ -4390,4 +9626,12 @@ class $AgendaDatabaseManager {
       $$TasksTableTableManager(_db, _db.tasks);
   $$ChangesTableTableManager get changes =>
       $$ChangesTableTableManager(_db, _db.changes);
+  $$PreferencesTableTableManager get preferences =>
+      $$PreferencesTableTableManager(_db, _db.preferences);
+  $$PlannersTableTableManager get planners =>
+      $$PlannersTableTableManager(_db, _db.planners);
+  $$AppointmentsTableTableManager get appointments =>
+      $$AppointmentsTableTableManager(_db, _db.appointments);
+  $$MilestonesTableTableManager get milestones =>
+      $$MilestonesTableTableManager(_db, _db.milestones);
 }

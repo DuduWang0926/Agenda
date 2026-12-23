@@ -74,6 +74,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (!failFirst) {
+      await tester.tap(find.text('收件箱'));
+      await tester.pumpAndSettle();
+    }
   }
 
   final field = find.byType(TextField);
@@ -83,7 +87,7 @@ void main() {
     addTearDown(tester.view.reset);
     await show(tester);
     expect(find.text('收件箱还是空的'), findsOneWidget);
-    expect(find.text('待开放'), findsNWidgets(5));
+    expect(find.text('待开放'), findsOneWidget);
     await tester.enterText(field, '   ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -130,6 +134,6 @@ void main() {
     expect(field, findsOneWidget);
     await tester.tap(find.byType(DrawerButton));
     await tester.pumpAndSettle();
-    expect(find.text('我的一天'), findsOneWidget);
+    expect(find.text('我的一天'), findsNWidgets(2));
   });
 }

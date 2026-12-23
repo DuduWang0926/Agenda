@@ -3,6 +3,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'inbox.dart';
 
 part 'tree.dart';
+part 'day.dart';
+part 'calendar.dart';
 
 enum Stage { active, done, archived, trash }
 
@@ -52,6 +54,19 @@ class TaskFields {
   final int priority;
   final bool important;
 
+  TaskFields withPlan(String? date) => TaskFields(
+    title,
+    planned: date,
+    due: due,
+    dueTime: dueTime,
+    zone: zone,
+    priority: priority,
+    important: important,
+    tags: tags,
+    notes: notes,
+    links: links,
+    minutes: minutes,
+  );
   DateTime? get deadline {
     if (dueTime == null) return null;
     if (due == null ||
@@ -178,6 +193,14 @@ typedef HistoryItem = ({
 });
 
 abstract interface class TaskStore implements Inbox {
+  Future<String> saveCalendar(PlannerCalendar calendar);
+  Future<String> saveBlock(Block block, {bool syncPlan = false});
+  Future<void> removeBlock(Block block);
+  Future<String> backup();
+  Future<Map<String, int>> preview(String data);
+  Future<void> restore(String data);
+  Future<void> configure(DaySettings settings);
+  Future<void> saveCountdown(Countdown item);
   Stream<Board> watchBoard();
   Future<String> createTask(
     TaskFields fields, {
@@ -193,6 +216,7 @@ abstract interface class TaskStore implements Inbox {
     bool includeChildren = false,
     String? newPlan,
     bool clearPlan = false,
+    bool cancelFuture = false,
   });
   Future<String> createList(String name);
   Future<void> renameList(String id, String name);

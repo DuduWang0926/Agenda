@@ -1,3 +1,4 @@
+import 'package:agenda/platform/backup_files.dart';
 import 'package:agenda/domain/tasks.dart';
 import 'package:agenda/storage/database.dart';
 import 'package:agenda/storage/local_inbox.dart';
@@ -10,11 +11,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
+class MemoryFiles extends Fake implements BackupFiles {
+  String? content;
+  @override
+  Future<String?> save(String name, String data) async {
+    content = data;
+    return name;
+  }
+
+  @override
+  Future<({String name, String data})?> open() async =>
+      (name: 'copy.agenda', data: content!);
+}
+
 void main() {
   setUpAll(tz.initializeTimeZones);
   late LocalInbox store;
   late String root;
   late WidgetTester tester;
+  late DateTime now;
 
   void desktopTest(String name, Future<void> Function(WidgetTester) body) {
     testWidgets(name, (t) async {
@@ -29,19 +44,23 @@ void main() {
     });
   }
 
-  Future<void> show(WidgetTester t, {bool child = false}) async {
+  Future<void> show(
+    WidgetTester t, {
+    bool child = false,
+    bool home = false,
+  }) async {
     tester = t;
+    now = DateTime.utc(2026, 12, 23);
     t.view.physicalSize = const Size(1280, 850);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final db = AgendaDatabase(NativeDatabase.memory());
     var seq = 0;
-    store = LocalInbox(
-      db,
-      now: () => DateTime.utc(2026, 12, 23),
-      newId: () => 'id-${seq++}',
-    );
+    store = LocalInbox(db, now: () => now, newId: () => 'id-${seq++}');
     await store.initialize();
+    if (home) {
+      await store.configure(const DaySettings(zone: 'Asia/Shanghai'));
+    }
     root = await store.createTask(
       const TaskFields(
         '整理实习材料',
@@ -54,10 +73,17 @@ void main() {
     await store.createList('学业');
     await t.pumpWidget(
       ProviderScope(
-        overrides: [inboxProvider.overrideWith((ref) async => store)],
+        overrides: [
+          backupFilesProvider.overrideWithValue(MemoryFiles()),
+          clockProvider.overrideWithValue(() => now),
+          inboxProvider.overrideWith((ref) async => store),
+        ],
         child: const AgendaApp(),
       ),
     );
+    await t.pumpAndSettle();
+    if (home) return;
+    await t.tap(find.text('收件箱'));
     await t.pumpAndSettle();
   }
 
@@ -143,5 +169,156 @@ void main() {
     expect(read().lists.values.last.archived, isTrue);
     await tap(find.text('恢复列表'));
     expect(read().lists.values.last.archived, isFalse);
+  });
+
+  desktopTest('P03 首页加入今天、移回、完成同步和跨日刷新', (t) async {
+    await show(t, home: true);
+    expect(find.text('今日截止 · 仅日期  ·  1'), findsOneWidget);
+    await tap(find.byTooltip('操作：整理实习材料'));
+    await tap(find.text('加入今天'));
+    expect(find.text('整理实习材料'), findsNWidgets(2));
+    expect(find.text('待处理 1 项'), findsOneWidget);
+    await tap(find.byTooltip('操作：整理实习材料').first);
+    await tap(find.text('移回总任务'));
+    expect(find.text('整理实习材料'), findsOneWidget);
+    expect(read().nodes[root]!.fields.due, '2026-12-23');
+    now = DateTime.utc(2026, 12, 23, 16);
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(find.text('逾期  ·  1'), findsOneWidget);
+    await tap(find.byTooltip('操作：整理实习材料'));
+    await tap(find.text('加入今天'));
+    await tap(find.byType(Checkbox).last);
+    expect(find.text('整理实习材料'), findsNothing);
+    expect(find.text('待处理 0 项'), findsOneWidget);
+    expect(find.text('今日已完成 1 项'), findsOneWidget);
+    await tap(find.text('总任务'));
+    expect(find.byType(TaskRow), findsNothing);
+  });
+  desktopTest('P03 半年后的考试、倒数日归档和周月切换', (t) async {
+    await show(t, home: true);
+    await tap(find.text('倒数日'));
+    await tap(find.text('新建倒数日'));
+    await t.enterText(input('名称'), '期末考试');
+    await t.enterText(input('目标日期'), '2027-06-23');
+    await tap(find.text('保存'));
+    await tap(find.text('我的一天'));
+    expect(find.text('期末考试'), findsOneWidget);
+    await tap(find.byTooltip('归档倒数日'));
+    expect(find.text('期末考试'), findsNothing);
+    await tap(find.text('倒数日'));
+    await tap(find.byTooltip('恢复倒数日'));
+    await tap(find.text('智能列表'));
+    await tap(find.text('周计划'));
+    await tap(find.byTooltip('下一周期'));
+    expect(find.text('2026-12-28 — 2027-01-03'), findsOneWidget);
+    await tap(find.text('月计划'));
+    await tap(find.byTooltip('下一周期'));
+    expect(find.text('2027 年 1 月'), findsOneWidget);
+  });
+
+  desktopTest('P03 设置窗口独立生效、当前页面越过截止点自动更新', (t) async {
+    await show(t, home: true);
+    await store.createTask(
+      const TaskFields('下周', planned: '2026-12-28', due: '2026-12-28'),
+    );
+    await store.createTask(
+      const TaskFields(
+        '早课',
+        due: '2026-12-23',
+        dueTime: '08:00',
+        zone: 'Asia/Shanghai',
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('今日截止 · 指定时刻  ·  1'), findsOneWidget);
+    now = now.add(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(find.text('逾期  ·  1'), findsOneWidget);
+    await tap(find.text('设置'));
+    await t.enterText(input('临近开始（天）'), '4');
+    await tap(find.text('保存设置'));
+    await tap(find.text('我的一天'));
+    expect(find.text('临近开始  ·  0'), findsOneWidget);
+    expect(find.text('临近截止  ·  1'), findsOneWidget);
+    await tap(find.text('总任务'));
+    await tap(find.byTooltip('操作：下周'));
+    await tap(find.text('标记完成').last);
+    await tap(find.text('我的一天'));
+    expect(find.text('临近截止  ·  0'), findsOneWidget);
+    expect(find.text('今日已完成 1 项'), findsOneWidget);
+  });
+
+  desktopTest('P04 T06 从子任务详情排两段，日历返回任务，删一段两处同步', (t) async {
+    await show(t, child: true, home: true);
+    await tap(find.text('收件箱'));
+    await tap(find.text('子项').first);
+    for (final hour in ['09', '11']) {
+      await tap(detail('添加排期'));
+      await t.enterText(input('日程标题'), '阅读$hour');
+      await t.enterText(input('开始'), '2026-12-23 $hour:00');
+      await t.enterText(input('结束'), '2026-12-23 $hour:45');
+      await tap(find.text('保存日程'));
+    }
+    final child = read().children[root]!.single;
+    expect(read().linked(child.id), hasLength(2));
+    await tap(find.text('日历').first);
+    expect(find.textContaining('截止  整理实习材料'), findsOneWidget);
+    await tap(find.textContaining('阅读09'));
+    await tap(find.text('打开关联任务'));
+    expect(detail('子项'), findsOneWidget);
+    await tap(find.byType(CloseButton));
+    await tap(find.textContaining('阅读09'));
+    await tap(find.text('删除日程'));
+    await tap(find.text('删除'));
+    expect(find.textContaining('阅读09'), findsNothing);
+    expect(read().linked(child.id).single.title, '阅读11');
+    await tap(find.text('我的一天'));
+    expect(find.textContaining('阅读11'), findsOneWidget);
+    await tap(find.text('收件箱').first);
+    await tap(find.text('子项').first);
+    expect(find.textContaining('阅读09'), findsNothing);
+    expect(find.textContaining('阅读11'), findsOneWidget);
+  });
+  desktopTest('P04 日历四视图、全天日程、日历显隐与截止标记', (t) async {
+    await show(t, home: true);
+    await tap(find.text('日历').first);
+    await tap(find.text('新建日程'));
+    await t.enterText(input('日程标题'), '校园开放日');
+    await tap(find.text('全天').last);
+    await tap(find.text('保存日程'));
+    expect(find.textContaining('校园开放日'), findsOneWidget);
+    await tap(find.text('个人'));
+    expect(find.textContaining('校园开放日'), findsNothing);
+    await tap(find.text('个人'));
+    await tap(find.text('截止标记'));
+    expect(find.textContaining('整理实习材料'), findsNothing);
+    for (final view in ['周', '月', '日程列表', '日']) {
+      await tap(find.text(view));
+      expect(find.textContaining('校园开放日'), findsWidgets);
+    }
+    await tap(find.text('截止标记'));
+    await tap(find.textContaining('整理实习材料'));
+    expect(detail('整理实习材料'), findsOneWidget);
+  });
+
+  desktopTest('P04 备份预览可取消，确认覆盖才刷新首页及收件箱', (t) async {
+    await show(t, home: true);
+    await tap(find.text('设置'));
+    await tap(find.text('保存完整备份'));
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    await store.createTask(const TaskFields('临时记录'));
+    await t.pumpAndSettle();
+    await tap(find.text('预览并恢复'));
+    expect(find.text('恢复预览'), findsOneWidget);
+    await tap(find.text('取消'));
+    expect(read().nodes, hasLength(2));
+    await tap(find.text('预览并恢复'));
+    await tap(find.text('确认覆盖恢复'));
+    expect(find.text('今日日程'), findsOneWidget);
+    expect(read().nodes, hasLength(1));
+    expect(read().nodes[root]!.fields.title, '整理实习材料');
   });
 }

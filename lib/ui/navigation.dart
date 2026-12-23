@@ -10,9 +10,42 @@ const mint = Color(0xffe2f3ed);
 const warning = Color(0xffab4b16);
 const small = TextStyle(fontSize: 12, color: muted);
 
-enum Section { tasks, done, archived, projects, trash }
+enum Section {
+  tasks,
+  done,
+  archived,
+  projects,
+  trash,
+  home,
+  events,
+  settings,
+  smart,
+  calendar,
+}
 
-const sectionNames = ['任务', '已完成', '未完成存档', '历史项目', '回收站'];
+const sectionNames = [
+  '任务',
+  '已完成',
+  '未完成存档',
+  '历史项目',
+  '回收站',
+  '我的一天',
+  '大事倒数日',
+  '设置',
+  '智能列表',
+  '日历',
+];
+const filterNames = [
+  '今日任务',
+  '周计划',
+  '月计划',
+  '临近开始',
+  '临近截止',
+  '今日截止',
+  '逾期',
+  '未安排',
+  '重要',
+];
 const priorityNames = ['无优先级', '低', '中', '高'];
 
 class SideNavigation extends StatelessWidget {
@@ -109,101 +142,120 @@ class SideNavigation extends StatelessWidget {
         color: Color(0xfff5f8f7),
         border: Border(right: BorderSide(color: line)),
       ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(13, 22, 13, 24),
-        children: [
-          Row(
-            children: [
-              const SizedBox(width: 12),
-              Container(
-                width: 33,
-                height: 33,
-                decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.view_agenda_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'Agenda',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: ink,
-                  letterSpacing: -.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          entry(Icons.wb_sunny_outlined, '我的一天'),
-          entry(Icons.calendar_today_outlined, '日历'),
-          entry(
-            Icons.checklist_rounded,
-            '任务',
-            page: Section.tasks,
-            count: total,
-          ),
-          entry(
-            Icons.inbox_rounded,
-            '收件箱',
-            page: Section.tasks,
-            id: board.inbox.id,
-            count: counts[board.inbox.id] ?? 0,
-          ),
-          entry(Icons.hourglass_empty_rounded, '倒数日'),
-          entry(Icons.bar_chart_rounded, '统计'),
-          const Divider(height: 24, color: line),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Row(
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(13, 22, 13, 24),
+          children: [
+            Row(
               children: [
-                const Expanded(child: Text('我的列表', style: small)),
-                IconButton(
-                  tooltip: '新建列表',
-                  onPressed: () => manage(null, '新建'),
-                  icon: const Icon(Icons.add, size: 19, color: accent),
+                const SizedBox(width: 12),
+                Container(
+                  width: 33,
+                  height: 33,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.view_agenda_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Agenda',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: ink,
+                    letterSpacing: -.5,
+                  ),
                 ),
               ],
             ),
-          ),
-          for (final l in board.lists.values.where(
-            (l) => !l.inbox && !l.archived,
-          ))
+            const SizedBox(height: 22),
+            entry(Icons.wb_sunny_outlined, '我的一天', page: Section.home),
+            entry(Icons.calendar_today_outlined, '日历', page: Section.calendar),
             entry(
-              Icons.folder_outlined,
-              l.name,
+              Icons.checklist_rounded,
+              '总任务',
               page: Section.tasks,
-              id: l.id,
-              count: counts[l.id] ?? 0,
-              trailing: PopupMenuButton<String>(
-                tooltip: '管理${l.name}',
-                padding: EdgeInsets.zero,
-                iconSize: 17,
-                onSelected: (action) => manage(l.id, action),
-                itemBuilder: (_) => [
-                  for (final a in ['改名', '上移', '下移', '归档列表'])
-                    PopupMenuItem(value: a, child: Text(a)),
+              count: total,
+            ),
+            entry(
+              Icons.inbox_rounded,
+              '收件箱',
+              page: Section.tasks,
+              id: board.inbox.id,
+              count: counts[board.inbox.id] ?? 0,
+            ),
+            entry(Icons.hourglass_empty_rounded, '倒数日', page: Section.events),
+            ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+              dense: true,
+              initiallyExpanded: section == Section.smart,
+              leading: const Icon(Icons.filter_list, size: 19),
+              title: const Text('智能列表'),
+              children: [
+                for (final f in Filter.values)
+                  entry(
+                    Icons.chevron_right,
+                    filterNames[f.index],
+                    page: Section.smart,
+                    id: f.name,
+                  ),
+              ],
+            ),
+            entry(Icons.bar_chart_rounded, '统计'),
+            const Divider(height: 24, color: line),
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Row(
+                children: [
+                  const Expanded(child: Text('我的列表', style: small)),
+                  IconButton(
+                    tooltip: '新建列表',
+                    onPressed: () => manage(null, '新建'),
+                    icon: const Icon(Icons.add, size: 19, color: accent),
+                  ),
                 ],
               ),
             ),
-          const Divider(height: 20, color: line),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
-            child: Text('归档中心', style: small),
-          ),
-          entry(Icons.task_alt, '已完成', page: Section.done),
-          entry(Icons.inventory_2_outlined, '未完成存档', page: Section.archived),
-          entry(Icons.folder_copy_outlined, '历史项目', page: Section.projects),
-          entry(Icons.delete_outline, '回收站', page: Section.trash),
-          const Divider(height: 20, color: line),
-          entry(Icons.settings_outlined, '设置'),
-        ],
+            for (final l in board.lists.values.where(
+              (l) => !l.inbox && !l.archived,
+            ))
+              entry(
+                Icons.folder_outlined,
+                l.name,
+                page: Section.tasks,
+                id: l.id,
+                count: counts[l.id] ?? 0,
+                trailing: PopupMenuButton<String>(
+                  tooltip: '管理${l.name}',
+                  padding: EdgeInsets.zero,
+                  iconSize: 17,
+                  onSelected: (action) => manage(l.id, action),
+                  itemBuilder: (_) => [
+                    for (final a in ['改名', '上移', '下移', '归档列表'])
+                      PopupMenuItem(value: a, child: Text(a)),
+                  ],
+                ),
+              ),
+            const Divider(height: 20, color: line),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
+              child: Text('归档中心', style: small),
+            ),
+            entry(Icons.task_alt, '已完成', page: Section.done),
+            entry(Icons.inventory_2_outlined, '未完成存档', page: Section.archived),
+            entry(Icons.folder_copy_outlined, '历史项目', page: Section.projects),
+            entry(Icons.delete_outline, '回收站', page: Section.trash),
+            const Divider(height: 20, color: line),
+            entry(Icons.settings_outlined, '设置', page: Section.settings),
+          ],
+        ),
       ),
     );
   }

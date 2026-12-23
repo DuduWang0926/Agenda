@@ -50,6 +50,8 @@ extension _Actions on _WorkspaceState {
     final id = node.id;
     try {
       switch (action) {
+        case Command.schedule:
+          await editBlock(task: node);
         case Command.expand:
           final result = await showDialog<Command>(
             context: context,
@@ -65,8 +67,12 @@ extension _Actions on _WorkspaceState {
                     child: TaskDetail(
                       node: node,
                       board: board,
-                      local: widget.local,
+                      local: local,
                       standalone: true,
+                      openBlock: (e) {
+                        Navigator.pop(ctx);
+                        editBlock(existing: e);
+                      },
                       perform: (_, command) => Navigator.pop(ctx, command),
                     ),
                   ),
@@ -75,6 +81,30 @@ extension _Actions on _WorkspaceState {
             ),
           );
           if (result != null && mounted) await perform(node, result);
+        case Command.today:
+        case Command.clear:
+        case Command.plan:
+          String? date;
+          if (action == Command.today) {
+            date = calendarDay(local(widget.clock().toUtc()));
+          }
+          if (action == Command.plan) {
+            final chosen = await showDatePicker(
+              context: context,
+              initialDate: parseDay(node.fields.planned ?? day.today),
+              currentDate: day.date,
+              firstDate: DateTime(1),
+              lastDate: DateTime(9999, 12, 31),
+            );
+            if (chosen == null || !mounted) return;
+            date = calendarDay(chosen);
+          }
+          final updated = node.fields.withPlan(date);
+          final conflicts = updated.conflicts(
+            board.nodes[node.parentId]?.fields,
+          );
+          await store.edit(node, updated);
+          if (conflicts.isNotEmpty) notify(conflicts.join(' · '));
         case Command.child:
         case Command.edit:
           final child = action == Command.child;
@@ -83,6 +113,8 @@ extension _Actions on _WorkspaceState {
             context: context,
             barrierDismissible: false,
             builder: (_) => TaskEditor(
+              today: () => local(widget.clock().toUtc()),
+              displayZone: board.settings.zone,
               heading: child ? '添加子任务' : '编辑任务',
               fields: child ? const TaskFields('') : node.fields,
               parent: child ? node.fields : board.nodes[node.parentId]?.fields,
@@ -125,7 +157,13 @@ extension _Actions on _WorkspaceState {
             );
             if (!ok || !mounted) return;
           }
-          await store.changeState(id, Transition.complete);
+          final cancel = await futureChoice({id});
+          if (cancel == null || !mounted) return;
+          await store.changeState(
+            id,
+            Transition.complete,
+            cancelFuture: cancel,
+          );
           notify('已完成，可在「已完成」中撤销');
         case Command.undo:
           await store.changeState(id, Transition.undo);
@@ -147,10 +185,19 @@ extension _Actions on _WorkspaceState {
               .length;
           final choice = await archiveChoice(context, node, count);
           if (choice == null || !mounted) return;
+          final cancel = restore
+              ? false
+              : await futureChoice({
+                  id,
+                  if (choice.children)
+                    ...board.subtree(id).where(board.isActive).map((n) => n.id),
+                });
+          if (cancel == null || !mounted) return;
           await store.changeState(
             id,
             restore ? Transition.unarchive : Transition.archive,
             includeChildren: choice.children,
+            cancelFuture: cancel,
             newPlan: restore ? choice.date : null,
             clearPlan: restore && choice.clear,
           );
@@ -171,7 +218,7 @@ extension _Actions on _WorkspaceState {
           notify('已移入回收站');
         case Command.history:
           final history = await store.history(id);
-          if (mounted) await showHistory(context, board, history, widget.local);
+          if (mounted) await showHistory(context, board, history, local);
       }
     } catch (e) {
       notify(messageFor(e));

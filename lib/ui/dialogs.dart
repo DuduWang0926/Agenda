@@ -14,7 +14,7 @@ Future<bool> confirm(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: Text(text),
+        content: SingleChildScrollView(child: Text(text)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
