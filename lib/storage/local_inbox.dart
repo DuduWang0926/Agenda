@@ -3,16 +3,104 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/inbox.dart';
+import '../domain/tasks.dart';
 import 'database.dart';
 
-class LocalInbox implements Inbox {
-  LocalInbox(this.db, {required this.now, required this.newId});
+extension on Task {
+  TaskNode get node => TaskNode(
+    id: id,
+    listId: listId,
+    parentId: parentId,
+    position: position,
+    createdUs: createdUs,
+    version: version,
+    stage: deleted
+        ? Stage.trash
+        : completedUs != null
+        ? Stage.done
+        : archivedUs != null
+        ? Stage.archived
+        : Stage.active,
+    stateUs: deleted ? deletedUs : completedUs ?? archivedUs,
+    fields: TaskFields(
+      title,
+      planned: planned,
+      due: due,
+      dueTime: dueTime,
+      zone: zone,
+      priority: priority,
+      important: important,
+      tags: tags,
+      notes: notes,
+      links: links,
+      minutes: minutes,
+    ),
+  );
 
+  Task applyFields(TaskFields f) => copyWith(
+    title: TaskTitle(f.title).value,
+    planned: Value(f.planned),
+    due: Value(f.due),
+    dueTime: Value(f.dueTime),
+    zone: Value(f.dueTime == null ? null : f.zone),
+    priority: f.priority,
+    important: f.important,
+    tags: f.tags,
+    notes: f.notes,
+    links: f.links,
+    minutes: Value(f.minutes),
+  );
+}
+
+class _Snapshot {
+  _Snapshot(this.lists, this.tasks);
+  final List<TaskList> lists;
+  final Map<String, Task> tasks;
+  late final board = Board(
+    lists
+        .where((l) => !l.deleted)
+        .map(
+          (l) => Project(
+            l.id,
+            l.name,
+            inbox: l.systemKey == 'inbox',
+            archived: l.archivedUs != null,
+            position: l.position,
+          ),
+        ),
+    tasks.values.map((t) => t.node),
+  );
+
+  int firstPosition(String listId, String? parentId) {
+    var first = 0;
+    for (final t in tasks.values) {
+      if (t.listId == listId && t.parentId == parentId && t.position < first) {
+        first = t.position;
+      }
+    }
+    return first - 1;
+  }
+
+  void checkDestination(String listId, String? parentId) {
+    if (board.lists[listId]?.archived != false) throw StateError('列表不可用');
+    final parent = board.nodes[parentId];
+    if (parentId != null &&
+        (parent == null ||
+            !board.isActive(parent) ||
+            parent.listId != listId)) {
+      throw StateError('父任务已移动或不可用');
+    }
+  }
+}
+
+class LocalInbox implements TaskStore {
+  LocalInbox(this.db, {required this.now, required this.newId});
   final AgendaDatabase db;
   final Clock now;
   final IdGenerator newId;
   late String _deviceId;
   late String _listId;
+  int get _time => now().microsecondsSinceEpoch;
 
   Future<void> initialize() async {
     final ids = await db.transaction(() async {
@@ -28,106 +116,360 @@ class LocalInbox implements Inbox {
               ),
             );
       }
-
-      const key = 'inbox';
       final existing = await (db.select(
         db.taskLists,
-      )..where((l) => l.systemKey.equals(key))).getSingleOrNull();
+      )..where((l) => l.systemKey.equals('inbox'))).getSingleOrNull();
       if (existing != null) return (deviceId, existing.id);
-
-      final listId = newId();
-      final time = now().microsecondsSinceEpoch;
-      const name = '收件箱';
-      await db
-          .into(db.taskLists)
-          .insert(
-            TaskListsCompanion.insert(
-              id: listId,
-              systemKey: const Value(key),
-              name: name,
-              createdUs: time,
-              updatedUs: time,
-              version: 1,
-              modifiedBy: deviceId,
-            ),
-          );
-      await _recordCreation('taskList', listId, deviceId, time, {
-        'name': name,
-        'systemKey': key,
-        'deleted': false,
-      });
-      return (deviceId, listId);
+      final list = await _insertList('收件箱', deviceId, 0, systemKey: 'inbox');
+      return (deviceId, list.id);
     });
     _deviceId = ids.$1;
     _listId = ids.$2;
   }
 
-  @override
-  Future<void> add(TaskTitle title) => db.transaction(() async {
-    final id = newId();
-    final time = now().microsecondsSinceEpoch;
-    await db
-        .into(db.tasks)
-        .insert(
-          TasksCompanion.insert(
-            id: id,
-            listId: _listId,
-            title: title.value,
-            createdUs: time,
-            updatedUs: time,
-            version: 1,
-            modifiedBy: _deviceId,
-          ),
-        );
-    await _recordCreation('task', id, _deviceId, time, {
-      'title': title.value,
-      'listId': _listId,
-      'deleted': false,
-    });
-  });
+  Future<_Snapshot> _read() async {
+    final lists = await (db.select(
+      db.taskLists,
+    )..orderBy([(l) => OrderingTerm.asc(l.position)])).get();
+    final tasks = await db.select(db.tasks).get();
+    return _Snapshot(lists, {for (final t in tasks) t.id: t});
+  }
 
-  Future<void> _recordCreation(
+  @override
+  Stream<Board> watchBoard() => db
+      .customSelect('SELECT 1', readsFrom: {db.taskLists, db.tasks})
+      .watch()
+      .asyncMap((_) => db.transaction(() async => (await _read()).board));
+
+  @override
+  Stream<List<InboxTask>> watchTasks() => watchBoard().map(
+    (board) => [
+      for (final row in board.rows(listId: _listId))
+        InboxTask(
+          id: row.node.id,
+          listId: _listId,
+          title: row.node.fields.title,
+          createdAt: DateTime.fromMicrosecondsSinceEpoch(
+            row.node.createdUs,
+            isUtc: true,
+          ),
+        ),
+    ],
+  );
+
+  // Sync metadata lives in the log envelope. JSON carries just the changed fields.
+  Future<void> _log(
     String type,
-    String id,
-    String deviceId,
-    int time,
-    Map<String, Object> fields,
+    Map<String, dynamic>? before,
+    Map<String, dynamic> after,
   ) async {
+    const meta = {'id', 'createdUs', 'updatedUs', 'modifiedBy', 'version'};
+    final keys = after.keys.where(
+      (k) => !meta.contains(k) && (before == null || before[k] != after[k]),
+    );
     await db
         .into(db.changes)
         .insert(
           ChangesCompanion.insert(
             id: newId(),
             entityType: type,
-            entityId: id,
-            deviceId: deviceId,
-            occurredUs: time,
-            version: 1,
-            afterJson: jsonEncode(fields),
+            entityId: after['id'],
+            deviceId: after['modifiedBy'],
+            occurredUs: after['updatedUs'],
+            version: after['version'],
+            baseVersion: Value(before?['version']),
+            beforeJson: Value(
+              before == null
+                  ? null
+                  : jsonEncode({for (final k in keys) k: before[k]}),
+            ),
+            afterJson: jsonEncode({for (final k in keys) k: after[k]}),
           ),
         );
   }
 
+  Future<void> _save(Task before, Task changed) async {
+    if (before == changed) return;
+    final next = changed.copyWith(
+      version: before.version + 1,
+      updatedUs: _time,
+      modifiedBy: _deviceId,
+    );
+    await db.update(db.tasks).replace(next);
+    await _log('task', before.toJson(), next.toJson());
+  }
+
+  Future<void> _saveList(TaskList before, TaskList changed) async {
+    if (before == changed) return;
+    final next = changed.copyWith(
+      version: before.version + 1,
+      updatedUs: _time,
+      modifiedBy: _deviceId,
+    );
+    await db.update(db.taskLists).replace(next);
+    await _log('taskList', before.toJson(), next.toJson());
+  }
+
+  Future<TaskList> _insertList(
+    String name,
+    String device,
+    int position, {
+    String? systemKey,
+  }) async {
+    final time = _time;
+    final list = TaskList(
+      id: newId(),
+      createdUs: time,
+      updatedUs: time,
+      version: 1,
+      modifiedBy: device,
+      deleted: false,
+      systemKey: systemKey,
+      name: name,
+      position: position,
+    );
+    await db.into(db.taskLists).insert(list);
+    await _log('taskList', null, list.toJson());
+    return list;
+  }
+
   @override
-  Stream<List<InboxTask>> watchTasks() {
-    final query = db.select(db.tasks)
-      ..where((t) => t.listId.equals(_listId) & t.deleted.not())
-      ..orderBy([
-        (t) => OrderingTerm.desc(t.createdUs),
-        (t) => OrderingTerm.desc(t.rowId),
-      ]);
-    return query
-        .map(
-          (t) => InboxTask(
-            id: t.id,
-            listId: t.listId,
-            title: t.title,
-            createdAt: DateTime.fromMicrosecondsSinceEpoch(
-              t.createdUs,
-              isUtc: true,
+  Future<String> createList(String name) => db.transaction(() async {
+    final lists = (await _read()).lists;
+    final result = await _insertList(
+      TaskTitle(name).value,
+      _deviceId,
+      lists.last.position + 1,
+    );
+    return result.id;
+  });
+
+  Future<TaskList> _ordinary(String id) async {
+    final list = await (db.select(
+      db.taskLists,
+    )..where((l) => l.id.equals(id))).getSingle();
+    if (list.systemKey != null || list.deleted) throw StateError('系统列表不能修改');
+    return list;
+  }
+
+  @override
+  Future<void> renameList(String id, String name) => db.transaction(() async {
+    final list = await _ordinary(id);
+    await _saveList(list, list.copyWith(name: TaskTitle(name).value));
+  });
+
+  @override
+  Future<void> manageList(
+    String id,
+    ProjectAction action,
+  ) => db.transaction(() async {
+    final list = await _ordinary(id);
+    if (action == ProjectAction.archive || action == ProjectAction.restore) {
+      await _saveList(
+        list,
+        list.copyWith(
+          archivedUs: Value(action == ProjectAction.archive ? _time : null),
+        ),
+      );
+      return;
+    }
+    final lists = (await _read()).lists
+        .where((l) => l.systemKey == null && l.archivedUs == null && !l.deleted)
+        .toList();
+    final i = lists.indexOf(list);
+    final j = i + (action == ProjectAction.up ? -1 : 1);
+    if (i < 0 || j < 0 || j >= lists.length) return;
+    final other = lists[j];
+    await _saveList(list, list.copyWith(position: other.position));
+    await _saveList(other, other.copyWith(position: list.position));
+  });
+
+  @override
+  Future<void> add(TaskTitle title) async {
+    await createTask(TaskFields(title.value));
+  }
+
+  @override
+  Future<String> createTask(
+    TaskFields fields, {
+    String? listId,
+    String? parentId,
+  }) => db.transaction(() async {
+    fields.validate();
+    final snapshot = await _read();
+    final dest = listId ?? snapshot.tasks[parentId]?.listId ?? _listId;
+    snapshot.checkDestination(dest, parentId);
+    final time = _time;
+    final task = Task(
+      id: newId(),
+      createdUs: time,
+      updatedUs: time,
+      version: 1,
+      modifiedBy: _deviceId,
+      deleted: false,
+      listId: dest,
+      parentId: parentId,
+      title: fields.title,
+      position: snapshot.firstPosition(dest, parentId),
+      priority: 0,
+      important: false,
+      tags: '',
+      notes: '',
+      links: '',
+    ).applyFields(fields);
+    await db.into(db.tasks).insert(task);
+    await _log('task', null, task.toJson());
+    return task.id;
+  });
+
+  @override
+  Future<void> edit(TaskNode node, TaskFields fields) => db.transaction(
+    () async {
+      fields.validate();
+      final snapshot = await _read();
+      final task = snapshot.tasks[node.id]!;
+      if (task.version != node.version || !snapshot.board.isActive(task.node)) {
+        throw StateError('任务已变更，请重新打开后编辑');
+      }
+      await _save(task, task.applyFields(fields));
+    },
+  );
+
+  @override
+  Future<void> move(String id, String listId, String? parentId) =>
+      db.transaction(() async {
+        final snapshot = await _read();
+        final branch = snapshot.board.moveSet(id, listId, parentId);
+        if (branch.first.listId == listId &&
+            branch.first.parentId == parentId) {
+          return;
+        }
+        final position = snapshot.firstPosition(listId, parentId);
+        for (final node in branch) {
+          final old = snapshot.tasks[node.id]!;
+          await _save(
+            old,
+            old.copyWith(
+              listId: listId,
+              parentId: node.id == id ? Value(parentId) : const Value.absent(),
+              position: node.id == id ? position : old.position,
             ),
-          ),
-        )
-        .watch();
+          );
+        }
+      });
+
+  @override
+  Future<void> reorder(String id, int direction) => db.transaction(() async {
+    final snapshot = await _read();
+    final task = snapshot.tasks[id]!;
+    final siblings =
+        snapshot.tasks.values
+            .where(
+              (t) =>
+                  t.listId == task.listId &&
+                  t.parentId == task.parentId &&
+                  snapshot.board.isActive(t.node),
+            )
+            .toList()
+          ..sort((a, b) => a.position.compareTo(b.position));
+    final i = siblings.indexOf(task);
+    final j = i + direction;
+    if (i < 0 || j < 0 || j >= siblings.length) return;
+    final other = siblings[j];
+    await _save(task, task.copyWith(position: other.position));
+    await _save(other, other.copyWith(position: task.position));
+  });
+
+  @override
+  Future<void> changeState(
+    String id,
+    Transition action, {
+    bool includeChildren = false,
+    String? newPlan,
+    bool clearPlan = false,
+  }) => db.transaction(() async {
+    final snapshot = await _read();
+    final board = snapshot.board;
+    final root = snapshot.tasks[id]!;
+    final stage = root.node.stage;
+    if (newPlan != null) parseDay(newPlan);
+    final valid = switch (action) {
+      Transition.complete || Transition.archive => board.isActive(root.node),
+      Transition.undo => stage == Stage.done,
+      Transition.unarchive => stage == Stage.archived,
+      Transition.delete => stage != Stage.trash,
+      Transition.restore => stage == Stage.trash,
+    };
+    if (!valid) throw StateError('任务状态已变化');
+    if (action == Transition.restore &&
+        snapshot.tasks[root.parentId]?.deleted == true) {
+      throw StateError('请先恢复回收站中的上级任务');
+    }
+    final stamp = _time;
+    final group = action == Transition.archive || action == Transition.delete
+        ? newId()
+        : null;
+    for (final n in board.subtree(id)) {
+      final t = snapshot.tasks[n.id]!;
+      if (n.id != id) {
+        final include = switch (action) {
+          Transition.archive => includeChildren && n.stage == Stage.active,
+          Transition.unarchive =>
+            includeChildren &&
+                n.stage == Stage.archived &&
+                root.archiveGroup != null &&
+                t.archiveGroup == root.archiveGroup,
+          Transition.delete => !t.deleted,
+          Transition.restore =>
+            root.deletionGroup != null && root.deletionGroup == t.deletionGroup,
+          _ => false,
+        };
+        if (!include) continue;
+      }
+      final updated = switch (action) {
+        Transition.complete => t.copyWith(completedUs: Value(stamp)),
+        Transition.undo => t.copyWith(completedUs: const Value(null)),
+        Transition.archive => t.copyWith(
+          archivedUs: Value(stamp),
+          archiveGroup: Value(group),
+        ),
+        Transition.unarchive => t.copyWith(
+          archivedUs: const Value(null),
+          archiveGroup: const Value(null),
+          planned: n.id == id && (clearPlan || newPlan != null)
+              ? Value(newPlan)
+              : const Value.absent(),
+        ),
+        Transition.delete => t.copyWith(
+          deleted: true,
+          deletedUs: Value(stamp),
+          deletionGroup: Value(group),
+        ),
+        Transition.restore => t.copyWith(
+          deleted: false,
+          deletedUs: const Value(null),
+          deletionGroup: const Value(null),
+        ),
+      };
+      await _save(t, updated);
+    }
+  });
+
+  @override
+  Future<List<HistoryItem>> history(String id) async {
+    final rows =
+        await (db.select(db.changes)
+              ..where((c) => c.entityId.equals(id))
+              ..orderBy([(c) => OrderingTerm.desc(c.version)]))
+            .get();
+    return [
+      for (final c in rows)
+        (
+          time: c.occurredUs,
+          version: c.version,
+          before: jsonDecode(c.beforeJson ?? '{}') as Map<String, dynamic>,
+          after: jsonDecode(c.afterJson) as Map<String, dynamic>,
+        ),
+    ];
   }
 }

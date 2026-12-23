@@ -1,16 +1,33 @@
 import 'dart:async';
 
 import 'package:agenda/domain/inbox.dart';
+import 'package:agenda/domain/tasks.dart';
 import 'package:agenda/ui/inbox_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class TestInbox implements Inbox {
+class TestInbox extends Fake implements TaskStore {
   final changes = StreamController<List<InboxTask>>.broadcast();
   bool fail = false;
   Completer<void>? pending;
   int calls = 0;
+
+  @override
+  Stream<Board> watchBoard() => watchTasks().map(
+    (items) => Board(
+      const [Project('inbox', '收件箱', inbox: true)],
+      [
+        for (final t in items)
+          TaskNode(
+            id: t.id,
+            listId: t.listId,
+            fields: TaskFields(t.title),
+            createdUs: t.createdAt.microsecondsSinceEpoch,
+          ),
+      ],
+    ),
+  );
 
   @override
   Stream<List<InboxTask>> watchTasks() async* {
@@ -61,9 +78,12 @@ void main() {
 
   final field = find.byType(TextField);
   testWidgets('空白不提交，回车添加中文标题，使用注入时区，清空并更新列表', (tester) async {
+    tester.view.physicalSize = const Size(900, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await show(tester);
     expect(find.text('收件箱还是空的'), findsOneWidget);
-    expect(find.text('待开放'), findsNWidgets(8));
+    expect(find.text('待开放'), findsNWidgets(5));
     await tester.enterText(field, '   ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -72,8 +92,10 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.text('借阅图书'), findsOneWidget);
-    expect(find.text('2026-12-23  01:20'), findsOneWidget);
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.tap(find.text('借阅图书'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026-12-23  01:20'), findsOneWidget);
     expect(inbox.calls, 1);
   });
 

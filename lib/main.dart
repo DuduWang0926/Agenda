@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/data/latest.dart' as tz;
 
 import 'platform/local_store.dart';
 import 'ui/inbox_page.dart';
 
 void main() {
+  tz.initializeTimeZones();
   runApp(
     ProviderScope(
       overrides: [

@@ -1,31 +1,123 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/tasks.dart';
+
 const ink = Color(0xff192f34);
 const accent = Color(0xff096d62);
 const muted = Color(0xff607477);
 const line = Color(0xffdee7e5);
+const mint = Color(0xffe2f3ed);
+const warning = Color(0xffab4b16);
+const small = TextStyle(fontSize: 12, color: muted);
+
+enum Section { tasks, done, archived, projects, trash }
+
+const sectionNames = ['任务', '已完成', '未完成存档', '历史项目', '回收站'];
+const priorityNames = ['无优先级', '低', '中', '高'];
 
 class SideNavigation extends StatelessWidget {
-  const SideNavigation({super.key, required this.count});
-  final int? count;
+  const SideNavigation({
+    super.key,
+    required this.board,
+    required this.section,
+    required this.listId,
+    required this.open,
+    required this.manage,
+  });
+  final Board board;
+  final Section section;
+  final String? listId;
+  final void Function(Section, String?) open;
+  final void Function(String?, String) manage;
 
   @override
   Widget build(BuildContext context) {
+    final counts = <String, int>{};
+    var total = 0;
+    for (final n in board.nodes.values.where(board.isActive)) {
+      counts[n.listId] = (counts[n.listId] ?? 0) + 1;
+      total++;
+    }
+    Widget entry(
+      IconData icon,
+      String label, {
+      Section? page,
+      String? id,
+      int? count,
+      Widget? trailing,
+    }) {
+      final selected = page == section && id == listId;
+      final color = selected
+          ? accent
+          : page == null
+          ? const Color(0xff839593)
+          : ink;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1),
+        child: Material(
+          color: selected ? mint : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          child: InkWell(
+            onTap: page == null ? null : () => open(page, id),
+            borderRadius: BorderRadius.circular(9),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: EdgeInsets.only(
+                left: 12,
+                right: trailing == null ? 12 : 0,
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, size: 19, color: color),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  if (page == null)
+                    const Text(
+                      '待开放',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                  if (count != null)
+                    Text(
+                      '$count',
+                      style: TextStyle(fontSize: 12, color: color),
+                    ),
+                  ?trailing,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
       width: 218,
       decoration: const BoxDecoration(
-        color: Color(0xfff4f8f7),
+        color: Color(0xfff5f8f7),
         border: Border(right: BorderSide(color: line)),
       ),
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 26),
+        padding: const EdgeInsets.fromLTRB(13, 22, 13, 24),
         children: [
           Row(
             children: [
               const SizedBox(width: 12),
               Container(
-                width: 34,
-                height: 34,
+                width: 33,
+                height: 33,
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(10),
@@ -33,69 +125,85 @@ class SideNavigation extends StatelessWidget {
                 child: const Icon(
                   Icons.view_agenda_rounded,
                   color: Colors.white,
-                  size: 21,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 10),
               const Text(
                 'Agenda',
                 style: TextStyle(
                   fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
+                  fontWeight: FontWeight.bold,
                   color: ink,
+                  letterSpacing: -.5,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 32),
-          _entry(Icons.wb_sunny_outlined, '我的一天'),
-          _entry(Icons.calendar_today_outlined, '日历'),
-          _entry(Icons.checklist_rounded, '任务'),
-          _entry(Icons.folder_outlined, '我的列表'),
-          _entry(Icons.inbox_rounded, '收件箱', active: true),
-          _entry(Icons.hourglass_empty_rounded, '倒数日'),
-          _entry(Icons.bar_chart_rounded, '统计'),
-          _entry(Icons.inventory_2_outlined, '归档'),
-          const Divider(height: 32, indent: 10, endIndent: 10, color: line),
-          _entry(Icons.settings_outlined, '设置'),
-        ],
-      ),
-    );
-  }
-
-  Widget _entry(IconData icon, String title, {bool active = false}) {
-    final color = active ? accent : muted;
-    return Semantics(
-      enabled: active,
-      selected: active,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xffd8eee8) : null,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: color,
-                  fontWeight: active ? FontWeight.bold : FontWeight.normal,
+          const SizedBox(height: 22),
+          entry(Icons.wb_sunny_outlined, '我的一天'),
+          entry(Icons.calendar_today_outlined, '日历'),
+          entry(
+            Icons.checklist_rounded,
+            '任务',
+            page: Section.tasks,
+            count: total,
+          ),
+          entry(
+            Icons.inbox_rounded,
+            '收件箱',
+            page: Section.tasks,
+            id: board.inbox.id,
+            count: counts[board.inbox.id] ?? 0,
+          ),
+          entry(Icons.hourglass_empty_rounded, '倒数日'),
+          entry(Icons.bar_chart_rounded, '统计'),
+          const Divider(height: 24, color: line),
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(
+              children: [
+                const Expanded(child: Text('我的列表', style: small)),
+                IconButton(
+                  tooltip: '新建列表',
+                  onPressed: () => manage(null, '新建'),
+                  icon: const Icon(Icons.add, size: 19, color: accent),
                 ),
+              ],
+            ),
+          ),
+          for (final l in board.lists.values.where(
+            (l) => !l.inbox && !l.archived,
+          ))
+            entry(
+              Icons.folder_outlined,
+              l.name,
+              page: Section.tasks,
+              id: l.id,
+              count: counts[l.id] ?? 0,
+              trailing: PopupMenuButton<String>(
+                tooltip: '管理${l.name}',
+                padding: EdgeInsets.zero,
+                iconSize: 17,
+                onSelected: (action) => manage(l.id, action),
+                itemBuilder: (_) => [
+                  for (final a in ['改名', '上移', '下移', '归档列表'])
+                    PopupMenuItem(value: a, child: Text(a)),
+                ],
               ),
             ),
-            Text(
-              active ? count?.toString() ?? '' : '待开放',
-              style: TextStyle(fontSize: active ? 14 : 11, color: color),
-            ),
-          ],
-        ),
+          const Divider(height: 20, color: line),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
+            child: Text('归档中心', style: small),
+          ),
+          entry(Icons.task_alt, '已完成', page: Section.done),
+          entry(Icons.inventory_2_outlined, '未完成存档', page: Section.archived),
+          entry(Icons.folder_copy_outlined, '历史项目', page: Section.projects),
+          entry(Icons.delete_outline, '回收站', page: Section.trash),
+          const Divider(height: 20, color: line),
+          entry(Icons.settings_outlined, '设置'),
+        ],
       ),
     );
   }

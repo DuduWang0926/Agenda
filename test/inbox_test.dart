@@ -37,14 +37,14 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  test('空库建 v1，仅标题添加后通知订阅，变更记录保留新增基线', () async {
+  test('空库建 v2，仅标题添加后通知订阅，变更记录保留新增基线', () async {
     await inbox.initialize();
     expect(
       (await db.customSelect('PRAGMA user_version').getSingle())
           .data
           .values
           .single,
-      1,
+      2,
     );
     final updates = expectLater(
       inbox.watchTasks(),
@@ -68,11 +68,12 @@ void main() {
     expect(log.baseVersion, isNull);
     expect(log.version, 1);
     expect(log.beforeJson, isNull);
-    expect(jsonDecode(log.afterJson), {
-      'title': '准备答辩',
-      'listId': list.id,
-      'deleted': false,
-    });
+    final after = jsonDecode(log.afterJson) as Map<String, dynamic>;
+    expect(after, containsPair('parentId', null));
+    expect(after, containsPair('position', -1));
+    expect(after, containsPair('title', '准备答辩'));
+    expect(after, containsPair('listId', list.id));
+    expect(after, containsPair('deleted', false));
   });
 
   test('反复初始化并关闭重开，任务、归属、设备、变更均不变', () async {
@@ -124,7 +125,7 @@ void main() {
 
   test('数据库版本高于应用支持范围时拒绝降级', () async {
     await inbox.initialize();
-    await db.customStatement('PRAGMA user_version = 2');
+    await db.customStatement('PRAGMA user_version = 3');
     await db.close();
     open();
     await expectLater(inbox.initialize(), throwsUnsupportedError);

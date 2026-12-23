@@ -1,0 +1,5 @@
+CREATE TABLE "local_metadata" ("singleton" INTEGER NOT NULL CHECK(singleton = 1), "device_id" TEXT NOT NULL, PRIMARY KEY ("singleton"));
+CREATE TABLE "task_lists" ("id" TEXT NOT NULL, "created_us" INTEGER NOT NULL, "updated_us" INTEGER NOT NULL, "version" INTEGER NOT NULL, "modified_by" TEXT NOT NULL, "deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("deleted" IN (0, 1)), "system_key" TEXT NULL UNIQUE, "name" TEXT NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "tasks" ("id" TEXT NOT NULL, "created_us" INTEGER NOT NULL, "updated_us" INTEGER NOT NULL, "version" INTEGER NOT NULL, "modified_by" TEXT NOT NULL, "deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("deleted" IN (0, 1)), "list_id" TEXT NOT NULL REFERENCES task_lists (id), "title" TEXT NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "changes" ("id" TEXT NOT NULL, "entity_type" TEXT NOT NULL, "entity_id" TEXT NOT NULL, "device_id" TEXT NOT NULL, "occurred_us" INTEGER NOT NULL, "base_version" INTEGER NULL, "version" INTEGER NOT NULL, "before_json" TEXT NULL, "after_json" TEXT NOT NULL, PRIMARY KEY ("id"));
+PRAGMA user_version = 1;

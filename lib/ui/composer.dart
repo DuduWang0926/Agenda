@@ -4,9 +4,9 @@ import '../domain/inbox.dart';
 import 'navigation.dart';
 
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.inbox, required this.onSaved});
+  const Composer({super.key, required this.add, required this.onSaved});
 
-  final Inbox inbox;
+  final Future<void> Function(TaskTitle) add;
   final VoidCallback onSaved;
 
   @override
@@ -33,7 +33,7 @@ class _ComposerState extends State<Composer> {
       failed = false;
     });
     try {
-      await widget.inbox.add(TaskTitle(controller.text));
+      await widget.add(TaskTitle(controller.text));
       if (!mounted) return;
       controller.clear();
       widget.onSaved();

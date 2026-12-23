@@ -304,6 +304,29 @@ class $TaskListsTable extends TaskLists
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _archivedUsMeta = const VerificationMeta(
+    'archivedUs',
+  );
+  @override
+  late final GeneratedColumn<int> archivedUs = GeneratedColumn<int>(
+    'archived_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -314,6 +337,8 @@ class $TaskListsTable extends TaskLists
     deleted,
     systemKey,
     name,
+    position,
+    archivedUs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -384,6 +409,18 @@ class $TaskListsTable extends TaskLists
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('archived_us')) {
+      context.handle(
+        _archivedUsMeta,
+        archivedUs.isAcceptableOrUnknown(data['archived_us']!, _archivedUsMeta),
+      );
+    }
     return context;
   }
 
@@ -425,6 +462,14 @@ class $TaskListsTable extends TaskLists
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      archivedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived_us'],
+      ),
     );
   }
 
@@ -443,6 +488,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
   final bool deleted;
   final String? systemKey;
   final String name;
+  final int position;
+  final int? archivedUs;
   const TaskList({
     required this.id,
     required this.createdUs,
@@ -452,6 +499,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     required this.deleted,
     this.systemKey,
     required this.name,
+    required this.position,
+    this.archivedUs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -466,6 +515,10 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       map['system_key'] = Variable<String>(systemKey);
     }
     map['name'] = Variable<String>(name);
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || archivedUs != null) {
+      map['archived_us'] = Variable<int>(archivedUs);
+    }
     return map;
   }
 
@@ -481,6 +534,10 @@ class TaskList extends DataClass implements Insertable<TaskList> {
           ? const Value.absent()
           : Value(systemKey),
       name: Value(name),
+      position: Value(position),
+      archivedUs: archivedUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedUs),
     );
   }
 
@@ -498,6 +555,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       systemKey: serializer.fromJson<String?>(json['systemKey']),
       name: serializer.fromJson<String>(json['name']),
+      position: serializer.fromJson<int>(json['position']),
+      archivedUs: serializer.fromJson<int?>(json['archivedUs']),
     );
   }
   @override
@@ -512,6 +571,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       'deleted': serializer.toJson<bool>(deleted),
       'systemKey': serializer.toJson<String?>(systemKey),
       'name': serializer.toJson<String>(name),
+      'position': serializer.toJson<int>(position),
+      'archivedUs': serializer.toJson<int?>(archivedUs),
     };
   }
 
@@ -524,6 +585,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     bool? deleted,
     Value<String?> systemKey = const Value.absent(),
     String? name,
+    int? position,
+    Value<int?> archivedUs = const Value.absent(),
   }) => TaskList(
     id: id ?? this.id,
     createdUs: createdUs ?? this.createdUs,
@@ -533,6 +596,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     deleted: deleted ?? this.deleted,
     systemKey: systemKey.present ? systemKey.value : this.systemKey,
     name: name ?? this.name,
+    position: position ?? this.position,
+    archivedUs: archivedUs.present ? archivedUs.value : this.archivedUs,
   );
   TaskList copyWithCompanion(TaskListsCompanion data) {
     return TaskList(
@@ -546,6 +611,10 @@ class TaskList extends DataClass implements Insertable<TaskList> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       systemKey: data.systemKey.present ? data.systemKey.value : this.systemKey,
       name: data.name.present ? data.name.value : this.name,
+      position: data.position.present ? data.position.value : this.position,
+      archivedUs: data.archivedUs.present
+          ? data.archivedUs.value
+          : this.archivedUs,
     );
   }
 
@@ -559,7 +628,9 @@ class TaskList extends DataClass implements Insertable<TaskList> {
           ..write('modifiedBy: $modifiedBy, ')
           ..write('deleted: $deleted, ')
           ..write('systemKey: $systemKey, ')
-          ..write('name: $name')
+          ..write('name: $name, ')
+          ..write('position: $position, ')
+          ..write('archivedUs: $archivedUs')
           ..write(')'))
         .toString();
   }
@@ -574,6 +645,8 @@ class TaskList extends DataClass implements Insertable<TaskList> {
     deleted,
     systemKey,
     name,
+    position,
+    archivedUs,
   );
   @override
   bool operator ==(Object other) =>
@@ -586,7 +659,9 @@ class TaskList extends DataClass implements Insertable<TaskList> {
           other.modifiedBy == this.modifiedBy &&
           other.deleted == this.deleted &&
           other.systemKey == this.systemKey &&
-          other.name == this.name);
+          other.name == this.name &&
+          other.position == this.position &&
+          other.archivedUs == this.archivedUs);
 }
 
 class TaskListsCompanion extends UpdateCompanion<TaskList> {
@@ -598,6 +673,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
   final Value<bool> deleted;
   final Value<String?> systemKey;
   final Value<String> name;
+  final Value<int> position;
+  final Value<int?> archivedUs;
   final Value<int> rowid;
   const TaskListsCompanion({
     this.id = const Value.absent(),
@@ -608,6 +685,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     this.deleted = const Value.absent(),
     this.systemKey = const Value.absent(),
     this.name = const Value.absent(),
+    this.position = const Value.absent(),
+    this.archivedUs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TaskListsCompanion.insert({
@@ -619,6 +698,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     this.deleted = const Value.absent(),
     this.systemKey = const Value.absent(),
     required String name,
+    this.position = const Value.absent(),
+    this.archivedUs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdUs = Value(createdUs),
@@ -635,6 +716,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     Expression<bool>? deleted,
     Expression<String>? systemKey,
     Expression<String>? name,
+    Expression<int>? position,
+    Expression<int>? archivedUs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -646,6 +729,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
       if (deleted != null) 'deleted': deleted,
       if (systemKey != null) 'system_key': systemKey,
       if (name != null) 'name': name,
+      if (position != null) 'position': position,
+      if (archivedUs != null) 'archived_us': archivedUs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -659,6 +744,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     Value<bool>? deleted,
     Value<String?>? systemKey,
     Value<String>? name,
+    Value<int>? position,
+    Value<int?>? archivedUs,
     Value<int>? rowid,
   }) {
     return TaskListsCompanion(
@@ -670,6 +757,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
       deleted: deleted ?? this.deleted,
       systemKey: systemKey ?? this.systemKey,
       name: name ?? this.name,
+      position: position ?? this.position,
+      archivedUs: archivedUs ?? this.archivedUs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -701,6 +790,12 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (archivedUs.present) {
+      map['archived_us'] = Variable<int>(archivedUs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -718,6 +813,8 @@ class TaskListsCompanion extends UpdateCompanion<TaskList> {
           ..write('deleted: $deleted, ')
           ..write('systemKey: $systemKey, ')
           ..write('name: $name, ')
+          ..write('position: $position, ')
+          ..write('archivedUs: $archivedUs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -819,6 +916,195 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _parentIdMeta = const VerificationMeta(
+    'parentId',
+  );
+  @override
+  late final GeneratedColumn<String> parentId = GeneratedColumn<String>(
+    'parent_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tasks (id)',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _plannedMeta = const VerificationMeta(
+    'planned',
+  );
+  @override
+  late final GeneratedColumn<String> planned = GeneratedColumn<String>(
+    'planned',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueMeta = const VerificationMeta('due');
+  @override
+  late final GeneratedColumn<String> due = GeneratedColumn<String>(
+    'due',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueTimeMeta = const VerificationMeta(
+    'dueTime',
+  );
+  @override
+  late final GeneratedColumn<String> dueTime = GeneratedColumn<String>(
+    'due_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _zoneMeta = const VerificationMeta('zone');
+  @override
+  late final GeneratedColumn<String> zone = GeneratedColumn<String>(
+    'zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _importantMeta = const VerificationMeta(
+    'important',
+  );
+  @override
+  late final GeneratedColumn<bool> important = GeneratedColumn<bool>(
+    'important',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("important" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
+  @override
+  late final GeneratedColumn<String> tags = GeneratedColumn<String>(
+    'tags',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _linksMeta = const VerificationMeta('links');
+  @override
+  late final GeneratedColumn<String> links = GeneratedColumn<String>(
+    'links',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedUsMeta = const VerificationMeta(
+    'completedUs',
+  );
+  @override
+  late final GeneratedColumn<int> completedUs = GeneratedColumn<int>(
+    'completed_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archivedUsMeta = const VerificationMeta(
+    'archivedUs',
+  );
+  @override
+  late final GeneratedColumn<int> archivedUs = GeneratedColumn<int>(
+    'archived_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedUsMeta = const VerificationMeta(
+    'deletedUs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedUs = GeneratedColumn<int>(
+    'deleted_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletionGroupMeta = const VerificationMeta(
+    'deletionGroup',
+  );
+  @override
+  late final GeneratedColumn<String> deletionGroup = GeneratedColumn<String>(
+    'deletion_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archiveGroupMeta = const VerificationMeta(
+    'archiveGroup',
+  );
+  @override
+  late final GeneratedColumn<String> archiveGroup = GeneratedColumn<String>(
+    'archive_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -829,6 +1115,23 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     deleted,
     listId,
     title,
+    parentId,
+    position,
+    planned,
+    due,
+    dueTime,
+    zone,
+    priority,
+    important,
+    tags,
+    notes,
+    links,
+    minutes,
+    completedUs,
+    archivedUs,
+    deletedUs,
+    deletionGroup,
+    archiveGroup,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -901,6 +1204,117 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
+    if (data.containsKey('parent_id')) {
+      context.handle(
+        _parentIdMeta,
+        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    if (data.containsKey('planned')) {
+      context.handle(
+        _plannedMeta,
+        planned.isAcceptableOrUnknown(data['planned']!, _plannedMeta),
+      );
+    }
+    if (data.containsKey('due')) {
+      context.handle(
+        _dueMeta,
+        due.isAcceptableOrUnknown(data['due']!, _dueMeta),
+      );
+    }
+    if (data.containsKey('due_time')) {
+      context.handle(
+        _dueTimeMeta,
+        dueTime.isAcceptableOrUnknown(data['due_time']!, _dueTimeMeta),
+      );
+    }
+    if (data.containsKey('zone')) {
+      context.handle(
+        _zoneMeta,
+        zone.isAcceptableOrUnknown(data['zone']!, _zoneMeta),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('important')) {
+      context.handle(
+        _importantMeta,
+        important.isAcceptableOrUnknown(data['important']!, _importantMeta),
+      );
+    }
+    if (data.containsKey('tags')) {
+      context.handle(
+        _tagsMeta,
+        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('links')) {
+      context.handle(
+        _linksMeta,
+        links.isAcceptableOrUnknown(data['links']!, _linksMeta),
+      );
+    }
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    }
+    if (data.containsKey('completed_us')) {
+      context.handle(
+        _completedUsMeta,
+        completedUs.isAcceptableOrUnknown(
+          data['completed_us']!,
+          _completedUsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('archived_us')) {
+      context.handle(
+        _archivedUsMeta,
+        archivedUs.isAcceptableOrUnknown(data['archived_us']!, _archivedUsMeta),
+      );
+    }
+    if (data.containsKey('deleted_us')) {
+      context.handle(
+        _deletedUsMeta,
+        deletedUs.isAcceptableOrUnknown(data['deleted_us']!, _deletedUsMeta),
+      );
+    }
+    if (data.containsKey('deletion_group')) {
+      context.handle(
+        _deletionGroupMeta,
+        deletionGroup.isAcceptableOrUnknown(
+          data['deletion_group']!,
+          _deletionGroupMeta,
+        ),
+      );
+    }
+    if (data.containsKey('archive_group')) {
+      context.handle(
+        _archiveGroupMeta,
+        archiveGroup.isAcceptableOrUnknown(
+          data['archive_group']!,
+          _archiveGroupMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -942,6 +1356,74 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       )!,
+      parentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_id'],
+      ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      planned: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}planned'],
+      ),
+      due: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due'],
+      ),
+      dueTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_time'],
+      ),
+      zone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zone'],
+      ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      )!,
+      important: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}important'],
+      )!,
+      tags: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      links: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}links'],
+      )!,
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      ),
+      completedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_us'],
+      ),
+      archivedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived_us'],
+      ),
+      deletedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_us'],
+      ),
+      deletionGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deletion_group'],
+      ),
+      archiveGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archive_group'],
+      ),
     );
   }
 
@@ -960,6 +1442,23 @@ class Task extends DataClass implements Insertable<Task> {
   final bool deleted;
   final String listId;
   final String title;
+  final String? parentId;
+  final int position;
+  final String? planned;
+  final String? due;
+  final String? dueTime;
+  final String? zone;
+  final int priority;
+  final bool important;
+  final String tags;
+  final String notes;
+  final String links;
+  final int? minutes;
+  final int? completedUs;
+  final int? archivedUs;
+  final int? deletedUs;
+  final String? deletionGroup;
+  final String? archiveGroup;
   const Task({
     required this.id,
     required this.createdUs,
@@ -969,6 +1468,23 @@ class Task extends DataClass implements Insertable<Task> {
     required this.deleted,
     required this.listId,
     required this.title,
+    this.parentId,
+    required this.position,
+    this.planned,
+    this.due,
+    this.dueTime,
+    this.zone,
+    required this.priority,
+    required this.important,
+    required this.tags,
+    required this.notes,
+    required this.links,
+    this.minutes,
+    this.completedUs,
+    this.archivedUs,
+    this.deletedUs,
+    this.deletionGroup,
+    this.archiveGroup,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -981,6 +1497,45 @@ class Task extends DataClass implements Insertable<Task> {
     map['deleted'] = Variable<bool>(deleted);
     map['list_id'] = Variable<String>(listId);
     map['title'] = Variable<String>(title);
+    if (!nullToAbsent || parentId != null) {
+      map['parent_id'] = Variable<String>(parentId);
+    }
+    map['position'] = Variable<int>(position);
+    if (!nullToAbsent || planned != null) {
+      map['planned'] = Variable<String>(planned);
+    }
+    if (!nullToAbsent || due != null) {
+      map['due'] = Variable<String>(due);
+    }
+    if (!nullToAbsent || dueTime != null) {
+      map['due_time'] = Variable<String>(dueTime);
+    }
+    if (!nullToAbsent || zone != null) {
+      map['zone'] = Variable<String>(zone);
+    }
+    map['priority'] = Variable<int>(priority);
+    map['important'] = Variable<bool>(important);
+    map['tags'] = Variable<String>(tags);
+    map['notes'] = Variable<String>(notes);
+    map['links'] = Variable<String>(links);
+    if (!nullToAbsent || minutes != null) {
+      map['minutes'] = Variable<int>(minutes);
+    }
+    if (!nullToAbsent || completedUs != null) {
+      map['completed_us'] = Variable<int>(completedUs);
+    }
+    if (!nullToAbsent || archivedUs != null) {
+      map['archived_us'] = Variable<int>(archivedUs);
+    }
+    if (!nullToAbsent || deletedUs != null) {
+      map['deleted_us'] = Variable<int>(deletedUs);
+    }
+    if (!nullToAbsent || deletionGroup != null) {
+      map['deletion_group'] = Variable<String>(deletionGroup);
+    }
+    if (!nullToAbsent || archiveGroup != null) {
+      map['archive_group'] = Variable<String>(archiveGroup);
+    }
     return map;
   }
 
@@ -994,6 +1549,41 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: Value(deleted),
       listId: Value(listId),
       title: Value(title),
+      parentId: parentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentId),
+      position: Value(position),
+      planned: planned == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planned),
+      due: due == null && nullToAbsent ? const Value.absent() : Value(due),
+      dueTime: dueTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueTime),
+      zone: zone == null && nullToAbsent ? const Value.absent() : Value(zone),
+      priority: Value(priority),
+      important: Value(important),
+      tags: Value(tags),
+      notes: Value(notes),
+      links: Value(links),
+      minutes: minutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minutes),
+      completedUs: completedUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedUs),
+      archivedUs: archivedUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedUs),
+      deletedUs: deletedUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedUs),
+      deletionGroup: deletionGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletionGroup),
+      archiveGroup: archiveGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archiveGroup),
     );
   }
 
@@ -1011,6 +1601,23 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       listId: serializer.fromJson<String>(json['listId']),
       title: serializer.fromJson<String>(json['title']),
+      parentId: serializer.fromJson<String?>(json['parentId']),
+      position: serializer.fromJson<int>(json['position']),
+      planned: serializer.fromJson<String?>(json['planned']),
+      due: serializer.fromJson<String?>(json['due']),
+      dueTime: serializer.fromJson<String?>(json['dueTime']),
+      zone: serializer.fromJson<String?>(json['zone']),
+      priority: serializer.fromJson<int>(json['priority']),
+      important: serializer.fromJson<bool>(json['important']),
+      tags: serializer.fromJson<String>(json['tags']),
+      notes: serializer.fromJson<String>(json['notes']),
+      links: serializer.fromJson<String>(json['links']),
+      minutes: serializer.fromJson<int?>(json['minutes']),
+      completedUs: serializer.fromJson<int?>(json['completedUs']),
+      archivedUs: serializer.fromJson<int?>(json['archivedUs']),
+      deletedUs: serializer.fromJson<int?>(json['deletedUs']),
+      deletionGroup: serializer.fromJson<String?>(json['deletionGroup']),
+      archiveGroup: serializer.fromJson<String?>(json['archiveGroup']),
     );
   }
   @override
@@ -1025,6 +1632,23 @@ class Task extends DataClass implements Insertable<Task> {
       'deleted': serializer.toJson<bool>(deleted),
       'listId': serializer.toJson<String>(listId),
       'title': serializer.toJson<String>(title),
+      'parentId': serializer.toJson<String?>(parentId),
+      'position': serializer.toJson<int>(position),
+      'planned': serializer.toJson<String?>(planned),
+      'due': serializer.toJson<String?>(due),
+      'dueTime': serializer.toJson<String?>(dueTime),
+      'zone': serializer.toJson<String?>(zone),
+      'priority': serializer.toJson<int>(priority),
+      'important': serializer.toJson<bool>(important),
+      'tags': serializer.toJson<String>(tags),
+      'notes': serializer.toJson<String>(notes),
+      'links': serializer.toJson<String>(links),
+      'minutes': serializer.toJson<int?>(minutes),
+      'completedUs': serializer.toJson<int?>(completedUs),
+      'archivedUs': serializer.toJson<int?>(archivedUs),
+      'deletedUs': serializer.toJson<int?>(deletedUs),
+      'deletionGroup': serializer.toJson<String?>(deletionGroup),
+      'archiveGroup': serializer.toJson<String?>(archiveGroup),
     };
   }
 
@@ -1037,6 +1661,23 @@ class Task extends DataClass implements Insertable<Task> {
     bool? deleted,
     String? listId,
     String? title,
+    Value<String?> parentId = const Value.absent(),
+    int? position,
+    Value<String?> planned = const Value.absent(),
+    Value<String?> due = const Value.absent(),
+    Value<String?> dueTime = const Value.absent(),
+    Value<String?> zone = const Value.absent(),
+    int? priority,
+    bool? important,
+    String? tags,
+    String? notes,
+    String? links,
+    Value<int?> minutes = const Value.absent(),
+    Value<int?> completedUs = const Value.absent(),
+    Value<int?> archivedUs = const Value.absent(),
+    Value<int?> deletedUs = const Value.absent(),
+    Value<String?> deletionGroup = const Value.absent(),
+    Value<String?> archiveGroup = const Value.absent(),
   }) => Task(
     id: id ?? this.id,
     createdUs: createdUs ?? this.createdUs,
@@ -1046,6 +1687,25 @@ class Task extends DataClass implements Insertable<Task> {
     deleted: deleted ?? this.deleted,
     listId: listId ?? this.listId,
     title: title ?? this.title,
+    parentId: parentId.present ? parentId.value : this.parentId,
+    position: position ?? this.position,
+    planned: planned.present ? planned.value : this.planned,
+    due: due.present ? due.value : this.due,
+    dueTime: dueTime.present ? dueTime.value : this.dueTime,
+    zone: zone.present ? zone.value : this.zone,
+    priority: priority ?? this.priority,
+    important: important ?? this.important,
+    tags: tags ?? this.tags,
+    notes: notes ?? this.notes,
+    links: links ?? this.links,
+    minutes: minutes.present ? minutes.value : this.minutes,
+    completedUs: completedUs.present ? completedUs.value : this.completedUs,
+    archivedUs: archivedUs.present ? archivedUs.value : this.archivedUs,
+    deletedUs: deletedUs.present ? deletedUs.value : this.deletedUs,
+    deletionGroup: deletionGroup.present
+        ? deletionGroup.value
+        : this.deletionGroup,
+    archiveGroup: archiveGroup.present ? archiveGroup.value : this.archiveGroup,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -1059,6 +1719,31 @@ class Task extends DataClass implements Insertable<Task> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       listId: data.listId.present ? data.listId.value : this.listId,
       title: data.title.present ? data.title.value : this.title,
+      parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      position: data.position.present ? data.position.value : this.position,
+      planned: data.planned.present ? data.planned.value : this.planned,
+      due: data.due.present ? data.due.value : this.due,
+      dueTime: data.dueTime.present ? data.dueTime.value : this.dueTime,
+      zone: data.zone.present ? data.zone.value : this.zone,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      important: data.important.present ? data.important.value : this.important,
+      tags: data.tags.present ? data.tags.value : this.tags,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      links: data.links.present ? data.links.value : this.links,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      completedUs: data.completedUs.present
+          ? data.completedUs.value
+          : this.completedUs,
+      archivedUs: data.archivedUs.present
+          ? data.archivedUs.value
+          : this.archivedUs,
+      deletedUs: data.deletedUs.present ? data.deletedUs.value : this.deletedUs,
+      deletionGroup: data.deletionGroup.present
+          ? data.deletionGroup.value
+          : this.deletionGroup,
+      archiveGroup: data.archiveGroup.present
+          ? data.archiveGroup.value
+          : this.archiveGroup,
     );
   }
 
@@ -1072,13 +1757,30 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('modifiedBy: $modifiedBy, ')
           ..write('deleted: $deleted, ')
           ..write('listId: $listId, ')
-          ..write('title: $title')
+          ..write('title: $title, ')
+          ..write('parentId: $parentId, ')
+          ..write('position: $position, ')
+          ..write('planned: $planned, ')
+          ..write('due: $due, ')
+          ..write('dueTime: $dueTime, ')
+          ..write('zone: $zone, ')
+          ..write('priority: $priority, ')
+          ..write('important: $important, ')
+          ..write('tags: $tags, ')
+          ..write('notes: $notes, ')
+          ..write('links: $links, ')
+          ..write('minutes: $minutes, ')
+          ..write('completedUs: $completedUs, ')
+          ..write('archivedUs: $archivedUs, ')
+          ..write('deletedUs: $deletedUs, ')
+          ..write('deletionGroup: $deletionGroup, ')
+          ..write('archiveGroup: $archiveGroup')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdUs,
     updatedUs,
@@ -1087,7 +1789,24 @@ class Task extends DataClass implements Insertable<Task> {
     deleted,
     listId,
     title,
-  );
+    parentId,
+    position,
+    planned,
+    due,
+    dueTime,
+    zone,
+    priority,
+    important,
+    tags,
+    notes,
+    links,
+    minutes,
+    completedUs,
+    archivedUs,
+    deletedUs,
+    deletionGroup,
+    archiveGroup,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1099,7 +1818,24 @@ class Task extends DataClass implements Insertable<Task> {
           other.modifiedBy == this.modifiedBy &&
           other.deleted == this.deleted &&
           other.listId == this.listId &&
-          other.title == this.title);
+          other.title == this.title &&
+          other.parentId == this.parentId &&
+          other.position == this.position &&
+          other.planned == this.planned &&
+          other.due == this.due &&
+          other.dueTime == this.dueTime &&
+          other.zone == this.zone &&
+          other.priority == this.priority &&
+          other.important == this.important &&
+          other.tags == this.tags &&
+          other.notes == this.notes &&
+          other.links == this.links &&
+          other.minutes == this.minutes &&
+          other.completedUs == this.completedUs &&
+          other.archivedUs == this.archivedUs &&
+          other.deletedUs == this.deletedUs &&
+          other.deletionGroup == this.deletionGroup &&
+          other.archiveGroup == this.archiveGroup);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -1111,6 +1847,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> deleted;
   final Value<String> listId;
   final Value<String> title;
+  final Value<String?> parentId;
+  final Value<int> position;
+  final Value<String?> planned;
+  final Value<String?> due;
+  final Value<String?> dueTime;
+  final Value<String?> zone;
+  final Value<int> priority;
+  final Value<bool> important;
+  final Value<String> tags;
+  final Value<String> notes;
+  final Value<String> links;
+  final Value<int?> minutes;
+  final Value<int?> completedUs;
+  final Value<int?> archivedUs;
+  final Value<int?> deletedUs;
+  final Value<String?> deletionGroup;
+  final Value<String?> archiveGroup;
   final Value<int> rowid;
   const TasksCompanion({
     this.id = const Value.absent(),
@@ -1121,6 +1874,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.deleted = const Value.absent(),
     this.listId = const Value.absent(),
     this.title = const Value.absent(),
+    this.parentId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.planned = const Value.absent(),
+    this.due = const Value.absent(),
+    this.dueTime = const Value.absent(),
+    this.zone = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.important = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.links = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.completedUs = const Value.absent(),
+    this.archivedUs = const Value.absent(),
+    this.deletedUs = const Value.absent(),
+    this.deletionGroup = const Value.absent(),
+    this.archiveGroup = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -1132,6 +1902,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.deleted = const Value.absent(),
     required String listId,
     required String title,
+    this.parentId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.planned = const Value.absent(),
+    this.due = const Value.absent(),
+    this.dueTime = const Value.absent(),
+    this.zone = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.important = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.links = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.completedUs = const Value.absent(),
+    this.archivedUs = const Value.absent(),
+    this.deletedUs = const Value.absent(),
+    this.deletionGroup = const Value.absent(),
+    this.archiveGroup = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdUs = Value(createdUs),
@@ -1149,6 +1936,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? deleted,
     Expression<String>? listId,
     Expression<String>? title,
+    Expression<String>? parentId,
+    Expression<int>? position,
+    Expression<String>? planned,
+    Expression<String>? due,
+    Expression<String>? dueTime,
+    Expression<String>? zone,
+    Expression<int>? priority,
+    Expression<bool>? important,
+    Expression<String>? tags,
+    Expression<String>? notes,
+    Expression<String>? links,
+    Expression<int>? minutes,
+    Expression<int>? completedUs,
+    Expression<int>? archivedUs,
+    Expression<int>? deletedUs,
+    Expression<String>? deletionGroup,
+    Expression<String>? archiveGroup,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1160,6 +1964,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (deleted != null) 'deleted': deleted,
       if (listId != null) 'list_id': listId,
       if (title != null) 'title': title,
+      if (parentId != null) 'parent_id': parentId,
+      if (position != null) 'position': position,
+      if (planned != null) 'planned': planned,
+      if (due != null) 'due': due,
+      if (dueTime != null) 'due_time': dueTime,
+      if (zone != null) 'zone': zone,
+      if (priority != null) 'priority': priority,
+      if (important != null) 'important': important,
+      if (tags != null) 'tags': tags,
+      if (notes != null) 'notes': notes,
+      if (links != null) 'links': links,
+      if (minutes != null) 'minutes': minutes,
+      if (completedUs != null) 'completed_us': completedUs,
+      if (archivedUs != null) 'archived_us': archivedUs,
+      if (deletedUs != null) 'deleted_us': deletedUs,
+      if (deletionGroup != null) 'deletion_group': deletionGroup,
+      if (archiveGroup != null) 'archive_group': archiveGroup,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1173,6 +1994,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? deleted,
     Value<String>? listId,
     Value<String>? title,
+    Value<String?>? parentId,
+    Value<int>? position,
+    Value<String?>? planned,
+    Value<String?>? due,
+    Value<String?>? dueTime,
+    Value<String?>? zone,
+    Value<int>? priority,
+    Value<bool>? important,
+    Value<String>? tags,
+    Value<String>? notes,
+    Value<String>? links,
+    Value<int?>? minutes,
+    Value<int?>? completedUs,
+    Value<int?>? archivedUs,
+    Value<int?>? deletedUs,
+    Value<String?>? deletionGroup,
+    Value<String?>? archiveGroup,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -1184,6 +2022,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
       deleted: deleted ?? this.deleted,
       listId: listId ?? this.listId,
       title: title ?? this.title,
+      parentId: parentId ?? this.parentId,
+      position: position ?? this.position,
+      planned: planned ?? this.planned,
+      due: due ?? this.due,
+      dueTime: dueTime ?? this.dueTime,
+      zone: zone ?? this.zone,
+      priority: priority ?? this.priority,
+      important: important ?? this.important,
+      tags: tags ?? this.tags,
+      notes: notes ?? this.notes,
+      links: links ?? this.links,
+      minutes: minutes ?? this.minutes,
+      completedUs: completedUs ?? this.completedUs,
+      archivedUs: archivedUs ?? this.archivedUs,
+      deletedUs: deletedUs ?? this.deletedUs,
+      deletionGroup: deletionGroup ?? this.deletionGroup,
+      archiveGroup: archiveGroup ?? this.archiveGroup,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1215,6 +2070,57 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (title.present) {
       map['title'] = Variable<String>(title.value);
     }
+    if (parentId.present) {
+      map['parent_id'] = Variable<String>(parentId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (planned.present) {
+      map['planned'] = Variable<String>(planned.value);
+    }
+    if (due.present) {
+      map['due'] = Variable<String>(due.value);
+    }
+    if (dueTime.present) {
+      map['due_time'] = Variable<String>(dueTime.value);
+    }
+    if (zone.present) {
+      map['zone'] = Variable<String>(zone.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (important.present) {
+      map['important'] = Variable<bool>(important.value);
+    }
+    if (tags.present) {
+      map['tags'] = Variable<String>(tags.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (links.present) {
+      map['links'] = Variable<String>(links.value);
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (completedUs.present) {
+      map['completed_us'] = Variable<int>(completedUs.value);
+    }
+    if (archivedUs.present) {
+      map['archived_us'] = Variable<int>(archivedUs.value);
+    }
+    if (deletedUs.present) {
+      map['deleted_us'] = Variable<int>(deletedUs.value);
+    }
+    if (deletionGroup.present) {
+      map['deletion_group'] = Variable<String>(deletionGroup.value);
+    }
+    if (archiveGroup.present) {
+      map['archive_group'] = Variable<String>(archiveGroup.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1232,6 +2138,23 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('deleted: $deleted, ')
           ..write('listId: $listId, ')
           ..write('title: $title, ')
+          ..write('parentId: $parentId, ')
+          ..write('position: $position, ')
+          ..write('planned: $planned, ')
+          ..write('due: $due, ')
+          ..write('dueTime: $dueTime, ')
+          ..write('zone: $zone, ')
+          ..write('priority: $priority, ')
+          ..write('important: $important, ')
+          ..write('tags: $tags, ')
+          ..write('notes: $notes, ')
+          ..write('links: $links, ')
+          ..write('minutes: $minutes, ')
+          ..write('completedUs: $completedUs, ')
+          ..write('archivedUs: $archivedUs, ')
+          ..write('deletedUs: $deletedUs, ')
+          ..write('deletionGroup: $deletionGroup, ')
+          ..write('archiveGroup: $archiveGroup, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1994,6 +2917,8 @@ typedef $$TaskListsTableCreateCompanionBuilder = TaskListsCompanion Function({
   Value<bool> deleted,
   Value<String?> systemKey,
   required String name,
+  Value<int> position,
+  Value<int?> archivedUs,
   Value<int> rowid,
 });
 typedef $$TaskListsTableUpdateCompanionBuilder = TaskListsCompanion Function({
@@ -2005,6 +2930,8 @@ typedef $$TaskListsTableUpdateCompanionBuilder = TaskListsCompanion Function({
   Value<bool> deleted,
   Value<String?> systemKey,
   Value<String> name,
+  Value<int> position,
+  Value<int?> archivedUs,
   Value<int> rowid,
 });
 
@@ -2078,6 +3005,16 @@ class $$TaskListsTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2155,6 +3092,16 @@ class $$TaskListsTableOrderingComposer
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TaskListsTableAnnotationComposer
@@ -2191,6 +3138,14 @@ class $$TaskListsTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => column,
+  );
 
   Expression<T> tasksRefs<T extends Object>(
     Expression<T> Function($$TasksTableAnnotationComposer a) f,
@@ -2254,6 +3209,8 @@ class $$TaskListsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String?> systemKey = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int?> archivedUs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TaskListsCompanion(
                 id: id,
@@ -2264,6 +3221,8 @@ class $$TaskListsTableTableManager
                 deleted: deleted,
                 systemKey: systemKey,
                 name: name,
+                position: position,
+                archivedUs: archivedUs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2276,6 +3235,8 @@ class $$TaskListsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String?> systemKey = const Value.absent(),
                 required String name,
+                Value<int> position = const Value.absent(),
+                Value<int?> archivedUs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TaskListsCompanion.insert(
                 id: id,
@@ -2286,6 +3247,8 @@ class $$TaskListsTableTableManager
                 deleted: deleted,
                 systemKey: systemKey,
                 name: name,
+                position: position,
+                archivedUs: archivedUs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2350,6 +3313,23 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> deleted,
   required String listId,
   required String title,
+  Value<String?> parentId,
+  Value<int> position,
+  Value<String?> planned,
+  Value<String?> due,
+  Value<String?> dueTime,
+  Value<String?> zone,
+  Value<int> priority,
+  Value<bool> important,
+  Value<String> tags,
+  Value<String> notes,
+  Value<String> links,
+  Value<int?> minutes,
+  Value<int?> completedUs,
+  Value<int?> archivedUs,
+  Value<int?> deletedUs,
+  Value<String?> deletionGroup,
+  Value<String?> archiveGroup,
   Value<int> rowid,
 });
 typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
@@ -2361,6 +3341,23 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> deleted,
   Value<String> listId,
   Value<String> title,
+  Value<String?> parentId,
+  Value<int> position,
+  Value<String?> planned,
+  Value<String?> due,
+  Value<String?> dueTime,
+  Value<String?> zone,
+  Value<int> priority,
+  Value<bool> important,
+  Value<String> tags,
+  Value<String> notes,
+  Value<String> links,
+  Value<int?> minutes,
+  Value<int?> completedUs,
+  Value<int?> archivedUs,
+  Value<int?> deletedUs,
+  Value<String?> deletionGroup,
+  Value<String?> archiveGroup,
   Value<int> rowid,
 });
 
@@ -2379,6 +3376,23 @@ final class $$TasksTableReferences
       $_db.taskLists,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_listIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TasksTable _parentIdTable(_$AgendaDatabase db) =>
+      db.tasks.createAlias('tasks__parent_id__tasks__id');
+
+  $$TasksTableProcessedTableManager? get parentId {
+    final $_column = $_itemColumn<String>('parent_id');
+    if ($_column == null) return null;
+    final manager = $$TasksTableTableManager(
+      $_db,
+      $_db.tasks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parentIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -2430,6 +3444,86 @@ class $$TasksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get planned => $composableBuilder(
+    column: $table.planned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get due => $composableBuilder(
+    column: $table.due,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueTime => $composableBuilder(
+    column: $table.dueTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get important => $composableBuilder(
+    column: $table.important,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get links => $composableBuilder(
+    column: $table.links,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedUs => $composableBuilder(
+    column: $table.completedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedUs => $composableBuilder(
+    column: $table.deletedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deletionGroup => $composableBuilder(
+    column: $table.deletionGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get archiveGroup => $composableBuilder(
+    column: $table.archiveGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$TaskListsTableFilterComposer get listId {
     final $$TaskListsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -2444,6 +3538,29 @@ class $$TasksTableFilterComposer
           }) => $$TaskListsTableFilterComposer(
             $db: $db,
             $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableFilterComposer get parentId {
+    final $$TasksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableFilterComposer(
+            $db: $db,
+            $table: $db.tasks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2498,6 +3615,86 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get planned => $composableBuilder(
+    column: $table.planned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get due => $composableBuilder(
+    column: $table.due,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueTime => $composableBuilder(
+    column: $table.dueTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get zone => $composableBuilder(
+    column: $table.zone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get important => $composableBuilder(
+    column: $table.important,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get links => $composableBuilder(
+    column: $table.links,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedUs => $composableBuilder(
+    column: $table.completedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedUs => $composableBuilder(
+    column: $table.deletedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deletionGroup => $composableBuilder(
+    column: $table.deletionGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archiveGroup => $composableBuilder(
+    column: $table.archiveGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TaskListsTableOrderingComposer get listId {
     final $$TaskListsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2512,6 +3709,29 @@ class $$TasksTableOrderingComposer
           }) => $$TaskListsTableOrderingComposer(
             $db: $db,
             $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableOrderingComposer get parentId {
+    final $$TasksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tasks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2554,6 +3774,62 @@ class $$TasksTableAnnotationComposer
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
 
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get planned =>
+      $composableBuilder(column: $table.planned, builder: (column) => column);
+
+  GeneratedColumn<String> get due =>
+      $composableBuilder(column: $table.due, builder: (column) => column);
+
+  GeneratedColumn<String> get dueTime =>
+      $composableBuilder(column: $table.dueTime, builder: (column) => column);
+
+  GeneratedColumn<String> get zone =>
+      $composableBuilder(column: $table.zone, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<bool> get important =>
+      $composableBuilder(column: $table.important, builder: (column) => column);
+
+  GeneratedColumn<String> get tags =>
+      $composableBuilder(column: $table.tags, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get links =>
+      $composableBuilder(column: $table.links, builder: (column) => column);
+
+  GeneratedColumn<int> get minutes =>
+      $composableBuilder(column: $table.minutes, builder: (column) => column);
+
+  GeneratedColumn<int> get completedUs => $composableBuilder(
+    column: $table.completedUs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get archivedUs => $composableBuilder(
+    column: $table.archivedUs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedUs =>
+      $composableBuilder(column: $table.deletedUs, builder: (column) => column);
+
+  GeneratedColumn<String> get deletionGroup => $composableBuilder(
+    column: $table.deletionGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get archiveGroup => $composableBuilder(
+    column: $table.archiveGroup,
+    builder: (column) => column,
+  );
+
   $$TaskListsTableAnnotationComposer get listId {
     final $$TaskListsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -2568,6 +3844,29 @@ class $$TasksTableAnnotationComposer
           }) => $$TaskListsTableAnnotationComposer(
             $db: $db,
             $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TasksTableAnnotationComposer get parentId {
+    final $$TasksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tasks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2591,7 +3890,7 @@ class $$TasksTableTableManager
           $$TasksTableUpdateCompanionBuilder,
           (Task, $$TasksTableReferences),
           Task,
-          PrefetchHooks Function({bool listId})
+          PrefetchHooks Function({bool listId, bool parentId})
         > {
   $$TasksTableTableManager(_$AgendaDatabase db, $TasksTable table)
     : super(
@@ -2614,6 +3913,23 @@ class $$TasksTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<String> listId = const Value.absent(),
                 Value<String> title = const Value.absent(),
+                Value<String?> parentId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> planned = const Value.absent(),
+                Value<String?> due = const Value.absent(),
+                Value<String?> dueTime = const Value.absent(),
+                Value<String?> zone = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                Value<bool> important = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> links = const Value.absent(),
+                Value<int?> minutes = const Value.absent(),
+                Value<int?> completedUs = const Value.absent(),
+                Value<int?> archivedUs = const Value.absent(),
+                Value<int?> deletedUs = const Value.absent(),
+                Value<String?> deletionGroup = const Value.absent(),
+                Value<String?> archiveGroup = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 id: id,
@@ -2624,6 +3940,23 @@ class $$TasksTableTableManager
                 deleted: deleted,
                 listId: listId,
                 title: title,
+                parentId: parentId,
+                position: position,
+                planned: planned,
+                due: due,
+                dueTime: dueTime,
+                zone: zone,
+                priority: priority,
+                important: important,
+                tags: tags,
+                notes: notes,
+                links: links,
+                minutes: minutes,
+                completedUs: completedUs,
+                archivedUs: archivedUs,
+                deletedUs: deletedUs,
+                deletionGroup: deletionGroup,
+                archiveGroup: archiveGroup,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2636,6 +3969,23 @@ class $$TasksTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 required String listId,
                 required String title,
+                Value<String?> parentId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String?> planned = const Value.absent(),
+                Value<String?> due = const Value.absent(),
+                Value<String?> dueTime = const Value.absent(),
+                Value<String?> zone = const Value.absent(),
+                Value<int> priority = const Value.absent(),
+                Value<bool> important = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> links = const Value.absent(),
+                Value<int?> minutes = const Value.absent(),
+                Value<int?> completedUs = const Value.absent(),
+                Value<int?> archivedUs = const Value.absent(),
+                Value<int?> deletedUs = const Value.absent(),
+                Value<String?> deletionGroup = const Value.absent(),
+                Value<String?> archiveGroup = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 id: id,
@@ -2646,6 +3996,23 @@ class $$TasksTableTableManager
                 deleted: deleted,
                 listId: listId,
                 title: title,
+                parentId: parentId,
+                position: position,
+                planned: planned,
+                due: due,
+                dueTime: dueTime,
+                zone: zone,
+                priority: priority,
+                important: important,
+                tags: tags,
+                notes: notes,
+                links: links,
+                minutes: minutes,
+                completedUs: completedUs,
+                archivedUs: archivedUs,
+                deletedUs: deletedUs,
+                deletionGroup: deletionGroup,
+                archiveGroup: archiveGroup,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2656,7 +4023,7 @@ class $$TasksTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({listId = false}) {
+          prefetchHooksCallback: ({listId = false, parentId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -2688,6 +4055,18 @@ class $$TasksTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (parentId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.parentId,
+                        referencedTable: $$TasksTableReferences._parentIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$TasksTableReferences
+                            ._parentIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -2712,7 +4091,7 @@ typedef $$TasksTableProcessedTableManager =
       $$TasksTableUpdateCompanionBuilder,
       (Task, $$TasksTableReferences),
       Task,
-      PrefetchHooks Function({bool listId})
+      PrefetchHooks Function({bool listId, bool parentId})
     >;
 typedef $$ChangesTableCreateCompanionBuilder = ChangesCompanion Function({
   required String id,

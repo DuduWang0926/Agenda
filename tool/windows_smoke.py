@@ -69,7 +69,7 @@ def launch(exe, sid, root):
         # PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: no network capabilities.
         check(kernel.UpdateProcThreadAttribute(attrs, 0, 0x20009, c.byref(security),
                                                c.sizeof(security), None, None))
-        startup = StartupInfoEx(cb=c.sizeof(StartupInfoEx), flags=1, show=4, attrs=c.addressof(attrs))
+        startup = StartupInfoEx(cb=c.sizeof(StartupInfoEx), flags=1, show=0, attrs=c.addressof(attrs))
         info = ProcessInfo()
         check(kernel.CreateProcessW(str(exe), None, None, None, False, 0x80000,
                                     None, root, c.byref(startup), c.byref(info)))
@@ -103,11 +103,18 @@ def screenshot(hwnd, label):
     bitmap.CreateCompatibleBitmap(dc, width, height)
     dest.SelectObject(bitmap)
     try:
-        check(c.windll.user32.PrintWindow(hwnd, dest.GetSafeHdc(), 2))
-        img = Image.frombuffer("RGB", (width, height), bitmap.GetBitmapBits(True),
-                               "raw", "BGRX", 0, 1)
-        img.thumbnail((1100, 720))
-        img.save(BUILD / f"smoke-{label}.png")
+        for _ in range(5):
+            check(c.windll.user32.PrintWindow(hwnd, dest.GetSafeHdc(), 2))
+            img = Image.frombuffer("RGB", (width, height), bitmap.GetBitmapBits(True),
+                                   "raw", "BGRX", 0, 1)
+            img.thumbnail((1100, 720))
+            if img.getbbox():
+                img.save(BUILD / f"smoke-{label}.png")
+                break
+            win32gui.ShowWindow(hwnd, 8)
+            time.sleep(0.5)
+        else:
+            raise RuntimeError(f"blank window capture: {label}")
     finally:
         dest.DeleteDC()
         dc.DeleteDC()
@@ -138,6 +145,10 @@ def running(exe, sid, root):
                 kernel.GetExitCodeProcess(handle, c.byref(code))
                 raise RuntimeError(f"startup failed: {code.value:#x}")
         assert windows, "Agenda window missing"
+        # Render in the background without taking keyboard focus from the user.
+        time.sleep(0.8)
+        win32gui.ShowWindow(windows[0], 8)  # SW_SHOWNA
+        win32gui.SetWindowPos(windows[0], 1, 0, 0, 0, 0, 0x13)  # bottom, no activate
         time.sleep(2)
         yield windows[0]
     finally:
@@ -230,6 +241,3 @@ if __name__ == "__main__":
         result = c.windll.userenv.DeleteAppContainerProfile(name)
         if result:
             raise OSError(result)
-
-
-

@@ -2,10 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/inbox.dart';
+import '../domain/tasks.dart';
 import 'composer.dart';
+import 'dialogs.dart';
+import 'editor.dart';
 import 'navigation.dart';
+import 'task_views.dart';
 
-final inboxProvider = FutureProvider<Inbox>(
+part 'actions.dart';
+
+final inboxProvider = FutureProvider<TaskStore>(
   (ref) => throw UnimplementedError(),
   retry: (_, _) => null,
 );
@@ -13,254 +19,447 @@ final localTimeProvider = Provider<LocalTime>(
   (ref) =>
       (utc) => utc.toLocal(),
 );
-
-final _tasksProvider = StreamProvider<List<InboxTask>>((ref) async* {
-  final inbox = await ref.watch(inboxProvider.future);
-  yield* inbox.watchTasks();
+final _boardProvider = StreamProvider<Board>((ref) async* {
+  final store = await ref.watch(inboxProvider.future);
+  yield* store.watchBoard();
 }, retry: (_, _) => null);
 
 class AgendaApp extends StatelessWidget {
   const AgendaApp({super.key});
-
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Agenda',
     debugShowCheckedModeBanner: false,
+    locale: const Locale('zh', 'CN'),
+    supportedLocales: const [Locale('zh', 'CN')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: accent),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: accent,
+        primary: accent,
+        surface: Colors.white,
+      ),
       scaffoldBackgroundColor: Colors.white,
       fontFamily: 'Segoe UI',
       fontFamilyFallback: const ['Microsoft YaHei UI', 'Microsoft YaHei'],
+      inputDecorationTheme: InputDecorationTheme(
+        isDense: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: line),
+        ),
+      ),
     ),
-    home: const _InboxPage(),
+    home: const _Home(),
   );
 }
 
-class _InboxPage extends ConsumerStatefulWidget {
-  const _InboxPage();
-
+class _Home extends ConsumerWidget {
+  const _Home();
   @override
-  ConsumerState<_InboxPage> createState() => _InboxPageState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(_boardProvider);
+    return data.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('无法读取任务，请检查本地数据目录和访问权限。'),
+                const SizedBox(height: 12),
+                SelectableText(e.toString(), style: small),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: () => ref.invalidate(inboxProvider),
+                  child: const Text('重新加载'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      data: (board) => _Workspace(
+        board: board,
+        store: ref.watch(inboxProvider).requireValue,
+        local: ref.watch(localTimeProvider),
+      ),
+    );
+  }
 }
 
-class _InboxPageState extends ConsumerState<_InboxPage> {
+class _Workspace extends StatefulWidget {
+  const _Workspace({
+    required this.board,
+    required this.store,
+    required this.local,
+  });
+  final Board board;
+  final TaskStore store;
+  final LocalTime local;
+  @override
+  State<_Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends State<_Workspace> {
+  Board get board => widget.board;
+  TaskStore get store => widget.store;
+  final scaffold = GlobalKey<ScaffoldState>();
+  Section section = Section.tasks;
+  late String? listId = board.inbox.id;
+  String? selection;
+  final collapsed = <String>{};
+  final search = TextEditingController();
   final scroll = ScrollController();
+  bool searching = false;
+  TaskOrder order = TaskOrder.manual;
 
   @override
   void dispose() {
+    search.dispose();
     scroll.dispose();
     super.dispose();
   }
 
+  void top() {
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void navigate(Section page, String? id, {String? select}) {
+    if (scaffold.currentState?.isDrawerOpen ?? false) {
+      scaffold.currentState!.closeDrawer();
+    }
+    if (!mounted) return;
+    setState(() {
+      section = page;
+      listId = id;
+      selection = select;
+      searching = false;
+      search.clear();
+      collapsed.clear();
+      order = TaskOrder.manual;
+    });
+    top();
+  }
+
+  void reveal(String id, String list) {
+    navigate(Section.tasks, list, select: id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      final index = board.rows(listId: list).indexWhere((r) => r.node.id == id);
+      if (index > 0) {
+        scroll.jumpTo((index * 64.0).clamp(0, scroll.position.maxScrollExtent));
+      }
+    });
+  }
+
+  void select(TaskNode node, bool wide) {
+    setState(() => selection = node.id);
+    if (!wide) perform(node, Command.expand);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(_tasksProvider);
-    final narrow = MediaQuery.sizeOf(context).width < 760;
-    final navigation = SideNavigation(count: data.value?.length);
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 760;
+    final archive = section == Section.projects;
+    final tasks = section == Section.tasks;
+    final stage = switch (section) {
+      Section.done => Stage.done,
+      Section.archived => Stage.archived,
+      Section.trash => Stage.trash,
+      _ => Stage.active,
+    };
+    final query = search.text.trim();
+    final rows = board.rows(
+      listId: listId,
+      stage: stage,
+      historical: archive,
+      query: query,
+      collapsed: collapsed,
+      order: order,
+    );
+    final projects = board.lists.values
+        .where(
+          (l) =>
+              l.archived &&
+              (l.name.toLowerCase().contains(query.toLowerCase()) ||
+                  rows.any((r) => r.node.listId == l.id)),
+        )
+        .toList();
+    final overview = archive && listId == null;
+    final wide = width >= 1030 && !overview && rows.isNotEmpty;
+    final current =
+        rows.where((r) => r.node.id == selection).firstOrNull?.node ??
+        rows.firstOrNull?.node;
+    final name = board.lists[listId]?.name ?? sectionNames[section.index];
+    final nav = SideNavigation(
+      board: board,
+      section: section,
+      listId: listId,
+      open: navigate,
+      manage: manage,
+    );
     return Scaffold(
-      drawer: narrow ? Drawer(width: 218, child: navigation) : null,
+      key: scaffold,
+      drawer: narrow ? Drawer(width: 218, child: nav) : null,
       body: Row(
         children: [
-          if (!narrow) navigation,
+          if (!narrow) nav,
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1000),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: narrow ? 16 : 44),
-                  child: data.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (error, stack) => Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('无法读取收件箱，请检查本地数据目录和访问权限。'),
-                            const SizedBox(height: 12),
-                            SelectableText(
-                              error.toString(),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: narrow
+                        ? 16
+                        : wide
+                        ? 24
+                        : 44,
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(height: narrow ? 20 : 36),
+                      Row(
+                        children: [
+                          if (narrow) const DrawerButton(),
+                          if (archive && !overview)
+                            BackButton(
+                              onPressed: () => navigate(Section.projects, null),
+                            ),
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: muted,
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: ink,
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            OutlinedButton(
-                              onPressed: () => ref.invalidate(inboxProvider),
-                              child: const Text('重新加载'),
+                          ),
+                          IconButton(
+                            tooltip: searching ? '关闭搜索' : '搜索',
+                            icon: Icon(searching ? Icons.close : Icons.search),
+                            onPressed: () {
+                              setState(() {
+                                searching = !searching;
+                                search.clear();
+                              });
+                              top();
+                            },
+                          ),
+                          if (!overview)
+                            PopupMenuButton<TaskOrder>(
+                              tooltip: '排序',
+                              initialValue: order,
+                              icon: const Icon(Icons.sort_rounded),
+                              itemBuilder: (_) => [
+                                for (final o in TaskOrder.values)
+                                  CheckedPopupMenuItem(
+                                    value: o,
+                                    checked: order == o,
+                                    child: Text(_orders[o.index]),
+                                  ),
+                              ],
+                              onSelected: (v) {
+                                setState(() => order = v);
+                                top();
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      if (searching)
+                        TextField(
+                          autofocus: true,
+                          controller: search,
+                          onChanged: (_) {
+                            setState(() {});
+                            top();
+                          },
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: overview ? '搜索列表、标题、备注或标签' : '搜索标题、备注或标签',
+                          ),
+                        )
+                      else if (tasks)
+                        Composer(
+                          key: ValueKey(listId),
+                          add: (title) async {
+                            if (listId == null || listId == board.inbox.id) {
+                              await store.add(title);
+                            } else {
+                              await store.createTask(
+                                TaskFields(title.value),
+                                listId: listId,
+                              );
+                            }
+                          },
+                          onSaved: () {
+                            setState(() {
+                              selection = null;
+                              order = TaskOrder.manual;
+                            });
+                            top();
+                          },
+                        ),
+                      if (archive && !overview)
+                        Row(
+                          children: [
+                            const Expanded(child: Text('项目已归档', style: small)),
+                            TextButton.icon(
+                              onPressed: () => manage(listId, '恢复列表'),
+                              icon: const Icon(Icons.restore),
+                              label: const Text('恢复列表'),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    data: (tasks) => CustomScrollView(
-                      controller: scroll,
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: Column(
-                            children: [
-                              SizedBox(height: narrow ? 20 : 38),
-                              Row(
-                                children: [
-                                  if (narrow) const DrawerButton(),
-                                  const Expanded(
-                                    child: Text(
-                                      '收件箱',
-                                      style: TextStyle(
-                                        color: ink,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 28,
-                                      ),
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.storage_rounded,
-                                    color: muted,
-                                    size: 16,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    '本机存储',
-                                    style: TextStyle(
-                                      color: muted,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 24),
-                              Composer(
-                                inbox: ref.read(inboxProvider).requireValue,
-                                onSaved: () {
-                                  if (scroll.hasClients) scroll.jumpTo(0);
-                                },
-                              ),
-                              const SizedBox(height: 32),
-                            ],
-                          ),
-                        ),
-                        if (tasks.isEmpty)
-                          const SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: _EmptyInbox(),
-                          )
-                        else ...[
-                          SliverToBoxAdapter(
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      '全部任务 · ${tasks.length}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: ink,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    const Text(
-                                      '最近添加优先',
-                                      style: TextStyle(
-                                        color: muted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Divider(height: 24, color: line),
-                              ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              overview
+                                  ? '${projects.length} 个项目'
+                                  : tasks && query.isEmpty
+                                  ? '${board.nodes.values.where((n) => board.isActive(n) && (listId == null || n.listId == listId)).length} 个任务'
+                                  : '${rows.length} 个结果',
+                              style: small,
                             ),
                           ),
-                          SliverList.builder(
-                            itemCount: tasks.length,
-                            itemBuilder: (_, index) {
-                              final task = tasks[index];
-                              return _TaskRow(
-                                key: ValueKey(task.id),
-                                task: task,
-                                time: ref.read(localTimeProvider)(
-                                  task.createdAt,
-                                ),
-                              );
-                            },
+                          if (tasks && listId == null && !searching)
+                            const Text('新增至收件箱  ·  ', style: small),
+                          Text(
+                            overview ? '本机存储' : _orders[order.index],
+                            style: small,
                           ),
                         ],
-                      ],
-                    ),
+                      ),
+                      const Divider(height: 20, color: line),
+                      Expanded(
+                        child: overview
+                            ? _projects(projects)
+                            : rows.isEmpty
+                            ? _Empty(
+                                text: query.isNotEmpty
+                                    ? '没有匹配的任务'
+                                    : listId == board.inbox.id
+                                    ? '收件箱还是空的'
+                                    : tasks
+                                    ? '还没有任务'
+                                    : '暂无记录',
+                              )
+                            : ListView.separated(
+                                controller: scroll,
+                                itemCount: rows.length,
+                                separatorBuilder: (_, _) => const Divider(
+                                  color: line,
+                                  height: 5,
+                                  indent: 8,
+                                  endIndent: 8,
+                                ),
+                                itemBuilder: (_, index) {
+                                  final row = rows[index], n = row.node;
+                                  return TaskRow(
+                                    key: ValueKey(n.id),
+                                    row: row,
+                                    board: board,
+                                    selected: wide && current?.id == n.id,
+                                    showList: listId == null,
+                                    collapsed: collapsed.contains(n.id),
+                                    activate: () => select(n, wide),
+                                    perform: perform,
+                                    toggle: () => setState(() {
+                                      if (!collapsed.add(n.id)) {
+                                        collapsed.remove(n.id);
+                                      }
+                                    }),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
+          if (wide && current != null)
+            Container(
+              width: (width * .29).clamp(330, 430),
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: line)),
+                color: Color(0xfffafcfb),
+              ),
+              child: TaskDetail(
+                key: ValueKey(current.id),
+                node: current,
+                board: board,
+                perform: perform,
+                local: widget.local,
+              ),
+            ),
         ],
       ),
     );
   }
-}
 
-class _TaskRow extends StatelessWidget {
-  const _TaskRow({super.key, required this.task, required this.time});
-  final InboxTask task;
-  final DateTime time;
-
-  @override
-  Widget build(BuildContext context) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    final stamp =
-        '${time.year}-${two(time.month)}-${two(time.day)}  ${two(time.hour)}:${two(time.minute)}';
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: line)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 4),
-        child: Row(
-          children: [
-            const Icon(Icons.notes_rounded, color: accent, size: 20),
-            const SizedBox(width: 14),
-            Expanded(
-              child: SelectableText(
-                task.title,
-                style: const TextStyle(color: ink, fontSize: 16),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(stamp, style: const TextStyle(fontSize: 12, color: muted)),
-          ],
-        ),
-      ),
+  Widget _projects(List<Project> projects) {
+    if (projects.isEmpty) return const _Empty(text: '暂无历史项目');
+    return ListView.builder(
+      controller: scroll,
+      itemCount: projects.length,
+      itemBuilder: (_, i) {
+        final list = projects[i];
+        return ListTile(
+          leading: const Icon(Icons.folder_outlined),
+          title: Text(list.name),
+          subtitle: Text(
+            '${board.nodes.values.where((n) => n.listId == list.id && n.stage != Stage.trash).length} 个任务',
+          ),
+          trailing: TextButton(
+            onPressed: () => manage(list.id, '恢复列表'),
+            child: const Text('恢复列表'),
+          ),
+          onTap: () => navigate(Section.projects, list.id),
+        );
+      },
     );
   }
 }
 
-class _EmptyInbox extends StatelessWidget {
-  const _EmptyInbox();
+const _orders = ['手动排序', '按计划日期', '按截止日期', '按优先级'];
 
+class _Empty extends StatelessWidget {
+  const _Empty({required this.text});
+  final String text;
   @override
-  Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.only(bottom: 64),
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 38,
-            backgroundColor: Color(0xffe6f5ef),
-            child: Icon(Icons.move_to_inbox_outlined, size: 40, color: accent),
+          const CircleAvatar(
+            radius: 34,
+            backgroundColor: mint,
+            child: Icon(Icons.move_to_inbox_outlined, size: 35, color: accent),
           ),
-          SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
-            '收件箱还是空的',
-            style: TextStyle(
+            text,
+            style: const TextStyle(
               color: ink,
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 8),
-          Text('只需一个标题，就能记下第一件事。', style: TextStyle(color: muted)),
         ],
       ),
     ),
