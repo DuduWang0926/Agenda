@@ -1,0 +1,235 @@
+"""Windows x64 release acceptance. Run with Python, pywin32 and Pillow."""
+
+import ctypes as c
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import time
+import uuid
+from contextlib import closing, contextmanager
+
+import win32gui
+import win32file
+import win32process
+import win32ui
+from PIL import Image
+
+BUILD = Path(__file__).resolve().parents[1] / "build"
+RELEASE = BUILD / "windows/x64/runner/Release"
+TITLE = "整理实习材料"
+kernel = c.windll.kernel32
+advapi = c.windll.advapi32
+ptr = c.c_void_p
+uint = c.c_uint32
+
+
+def check(ok):
+    if not ok:
+        raise c.WinError()
+
+
+class SecurityCapabilities(c.Structure):
+    _fields_ = [("sid", ptr), ("caps", ptr), ("count", uint), ("reserved", uint)]
+
+
+class StartupInfoEx(c.Structure):
+    # Native x64 STARTUPINFOW, followed by the extended attribute list.
+    _fields_ = [("cb", uint), ("unused", c.c_byte * 56), ("flags", uint),
+                ("show", c.c_ushort), ("padding", c.c_byte * 38), ("attrs", ptr)]
+
+
+class ProcessInfo(c.Structure):
+    _fields_ = [("process", ptr), ("thread", ptr), ("pid", uint), ("tid", uint)]
+
+
+@contextmanager
+def assets_drive(folder):
+    # Flutter opens assets as drive-root relative paths when AppContainer
+    # denies GetFinalPathNameByHandle. Map only the bundled assets for startup.
+    drive = next(f"{letter}:" for letter in "ZYXWVUTSRQPONMLKJIHG"
+                 if not kernel.GetLogicalDrives() & (1 << (ord(letter)-65)))
+    target = "\\??\\" + str(folder)
+    win32file.DefineDosDevice(9, drive, target)
+    try:
+        yield drive + "\\"
+    finally:
+        win32file.DefineDosDevice(15, drive, target)
+
+
+def launch(exe, sid, root):
+    size = c.c_size_t()
+    kernel.InitializeProcThreadAttributeList(None, 1, 0, c.byref(size))
+    attrs = c.create_string_buffer(size.value)
+    check(kernel.InitializeProcThreadAttributeList(attrs, 1, 0, c.byref(size)))
+    try:
+        security = SecurityCapabilities(sid, None, 0, 0)
+        # PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: no network capabilities.
+        check(kernel.UpdateProcThreadAttribute(attrs, 0, 0x20009, c.byref(security),
+                                               c.sizeof(security), None, None))
+        startup = StartupInfoEx(cb=c.sizeof(StartupInfoEx), flags=1, show=4, attrs=c.addressof(attrs))
+        info = ProcessInfo()
+        check(kernel.CreateProcessW(str(exe), None, None, None, False, 0x80000,
+                                    None, root, c.byref(startup), c.byref(info)))
+        kernel.CloseHandle(ptr(info.thread))
+        return info
+    finally:
+        kernel.DeleteProcThreadAttributeList(attrs)
+
+
+def verify_isolation(process):
+    token = ptr()
+    check(advapi.OpenProcessToken(process, 8, c.byref(token)))
+    try:
+        for key, expected in [(29, 1), (30, 0)]:  # TokenIsAppContainer, TokenCapabilities
+            buf = c.create_string_buffer(4096)
+            length = uint()
+            check(advapi.GetTokenInformation(token, key, buf, len(buf), c.byref(length)))
+            assert uint.from_buffer(buf).value == expected, (key, uint.from_buffer(buf).value)
+        print("AppContainer verified, capability count = 0")
+    finally:
+        kernel.CloseHandle(token)
+
+
+def screenshot(hwnd, label):
+    left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+    width, height = right - left, bottom - top
+    raw = win32gui.GetWindowDC(hwnd)
+    dc = win32ui.CreateDCFromHandle(raw)
+    dest = dc.CreateCompatibleDC()
+    bitmap = win32ui.CreateBitmap()
+    bitmap.CreateCompatibleBitmap(dc, width, height)
+    dest.SelectObject(bitmap)
+    try:
+        check(c.windll.user32.PrintWindow(hwnd, dest.GetSafeHdc(), 2))
+        img = Image.frombuffer("RGB", (width, height), bitmap.GetBitmapBits(True),
+                               "raw", "BGRX", 0, 1)
+        img.thumbnail((1100, 720))
+        img.save(BUILD / f"smoke-{label}.png")
+    finally:
+        dest.DeleteDC()
+        dc.DeleteDC()
+        win32gui.ReleaseDC(hwnd, raw)
+        win32gui.DeleteObject(bitmap.GetHandle())
+
+
+@contextmanager
+def running(exe, sid, root):
+    info = launch(exe, sid, root)
+    handle = ptr(info.process)
+    windows = []
+    try:
+        verify_isolation(handle)
+
+        def collect(hwnd, _):
+            if (win32process.GetWindowThreadProcessId(hwnd)[1] == info.pid
+                    and win32gui.GetWindowText(hwnd) == "Agenda"):
+                windows.append(hwnd)
+            return True
+
+        for _ in range(150):
+            win32gui.EnumWindows(collect, None)
+            if windows:
+                break
+            if kernel.WaitForSingleObject(handle, 100) == 0:
+                code = uint()
+                kernel.GetExitCodeProcess(handle, c.byref(code))
+                raise RuntimeError(f"startup failed: {code.value:#x}")
+        assert windows, "Agenda window missing"
+        time.sleep(2)
+        yield windows[0]
+    finally:
+        if windows and win32gui.IsWindow(windows[0]):
+            win32gui.PostMessage(windows[0], 0x10, 0, 0)  # WM_CLOSE
+        try:
+            if kernel.WaitForSingleObject(handle, 5000) != 0:
+                kernel.TerminateProcess(handle, 1)
+                kernel.WaitForSingleObject(handle, 5000)
+                raise RuntimeError("Agenda failed to close")
+        finally:
+            kernel.CloseHandle(handle)
+
+
+def read(db):
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
+        assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        return {t: conn.execute(f"SELECT * FROM {t}").fetchall()
+                for t in ["local_metadata", "task_lists", "tasks", "changes"]}
+
+
+def run(folder, sid):
+    data = folder / "store"
+    data.mkdir()
+
+    os.environ["AGENDA_DATA_DIR"] = str(data)
+    exe = shutil.copytree(RELEASE, folder / "app") / "agenda.exe"
+
+    sid_text = c.c_wchar_p()
+    check(advapi.ConvertSidToStringSidW(sid, c.byref(sid_text)))
+    try:
+        subprocess.run(["icacls", str(folder), "/grant",
+                        f"*{sid_text.value}:(OI)(CI)RX", "/T", "/Q"], check=True)
+        subprocess.run(["icacls", str(data), "/grant",
+                        f"*{sid_text.value}:(OI)(CI)M", "/Q"], check=True)
+        subprocess.run(["icacls", str(data), "/setintegritylevel", "(OI)(CI)L", "/Q"], check=True)
+    finally:
+        kernel.LocalFree(sid_text)
+    db = data / "agenda.sqlite"
+    assert not list(data.iterdir())
+    with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root) as window:
+        screenshot(window, "empty")
+        initial = read(db)
+        assert not initial["tasks"] and len(initial["task_lists"]) == 1
+        view = win32gui.GetWindow(window, 5)
+        assert win32gui.GetClassName(view).startswith("FLUTTER")
+        for ch in TITLE:
+            c.windll.user32.SendMessageW(view, 0x102, ord(ch), 1)  # WM_CHAR
+        time.sleep(0.4)
+        # Click the button center in logical pixels, accounting for sidebar and max width.
+        _, _, w, _ = win32gui.GetClientRect(view)
+        scale = c.windll.user32.GetDpiForWindow(view) / 96
+        if w / scale >= 760:
+            x = w / 2 + (109 + min((w / scale - 218) / 2, 500) - 92) * scale
+            y = 128 * scale
+        else:
+            x, y = w - 64 * scale, 115 * scale
+        coord = round(x) | (round(y) << 16)
+        win32gui.PostMessage(view, 0x200, 0, coord)
+        win32gui.PostMessage(view, 0x201, 1, coord)
+        win32gui.PostMessage(view, 0x202, 0, coord)
+        time.sleep(1)
+        screenshot(window, "added")
+        saved = read(db)
+        assert len(saved["tasks"]) == 1 and TITLE in saved["tasks"][0], saved
+        assert len(saved["changes"]) == 2
+    with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root) as window:
+        screenshot(window, "reopened")
+        assert read(db) == saved
+    assert read(db) == saved
+    print("PASS: task", saved["tasks"][0][0], "device", saved["local_metadata"][0][1])
+
+
+if __name__ == "__main__":
+    if not __debug__ or c.sizeof(ptr) != 8:
+        raise RuntimeError("Use 64-bit Python without -O")
+    c.windll.user32.SetProcessDPIAware()
+    container_sid = ptr()
+    name = "Agenda.Smoke." + uuid.uuid4().hex
+    result = c.windll.userenv.CreateAppContainerProfile(
+        name, name, "Agenda offline test", None, 0, c.byref(container_sid))
+    if result:
+        raise OSError(result)
+    try:
+        profile = Path(os.environ["LOCALAPPDATA"]) / "Packages" / name
+        with tempfile.TemporaryDirectory(prefix="test-", dir=profile) as tmp:
+            run(Path(tmp), container_sid)
+    finally:
+        advapi.FreeSid(container_sid)
+        result = c.windll.userenv.DeleteAppContainerProfile(name)
+        if result:
+            raise OSError(result)
+
+
+
