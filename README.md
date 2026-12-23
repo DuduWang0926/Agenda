@@ -12,10 +12,9 @@ P01 支持仅输入标题并按 Enter 或点击「添加」。新任务排在前
 
 在 Windows x64 安装 Git、Flutter stable 3.50.4（含 Dart 3.14.4），将 Flutter 的 bin 加入 PATH。通过 Visual Studio Installer 安装 Visual Studio 2026 Community 的「使用 C++ 的桌面开发」、MSVC x64、CMake 和 Windows SDK。本机使用 VS 18.13.2、SDK 10.0.26100.0。插件链接需要 Windows 开发人员模式或相应的符号链接权限。参见 [Flutter 安装](https://docs.flutter.dev/install/manual) 和 [Windows 桌面准备](https://docs.flutter.dev/platform-integration/windows/setup)。
 
-以下 PowerShell 命令从项目根目录开始。已包含正式工程，不必再次运行 flutter create。首次获取依赖、构建工具和 SQLite 原生库可能需要联网。
+以下 PowerShell 命令从本仓库根目录开始。已包含正式工程，不必再次运行 flutter create。首次获取依赖、构建工具和 SQLite 原生库可能需要联网。
 
 ```powershell
-Set-Location .\agenda_app
 # 仅旧终端需要按实际安装路径补充 PATH
 $env:Path = "D:\flutter\bin;" + $env:Path
 flutter --version
