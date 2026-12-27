@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <mmsystem.h>
 #include <shlobj.h>
 #include "resource.h"
 #include "flutter/generated_plugin_registrant.h"
@@ -77,6 +78,12 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "agenda/desktop",
       &flutter::StandardMethodCodec::GetInstance());
   desktop_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "completed") {
+      const BOOL played = PlaySoundW(MAKEINTRESOURCEW(IDR_COMPLETED),
+          GetModuleHandleW(nullptr), SND_RESOURCE | SND_ASYNC | SND_NODEFAULT);
+      result->Success(Value(played != FALSE));
+      return;
+    }
     const auto* arg = std::get_if<std::string>(call.arguments());
     if (!arg) { result->NotImplemented(); return; }
     if (call.method_name() == "configure") {
@@ -183,6 +190,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_EXITSIZEMOVE:
+      Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+      if (flutter_controller_ && !IsIconic(hwnd)) {
+        flutter_controller_->ForceRedraw();
+      }
+      return 0;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

@@ -15,6 +15,9 @@ Future<Directory> _dataDirectory() async {
   return Directory(override).create(recursive: true);
 }
 
+Future<File> desktopLayoutFile() async =>
+    File('${(await _dataDirectory()).path}/desktop-layout.json');
+
 Future<LocalInbox> openLocalInbox() async {
   final directory = await _dataDirectory();
   final database = AgendaDatabase(

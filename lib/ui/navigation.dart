@@ -58,7 +58,11 @@ class SideNavigation extends StatelessWidget {
     required this.listId,
     required this.open,
     required this.manage,
+    this.collapse,
+    this.compact = false,
   });
+  final bool compact;
+  final VoidCallback? collapse;
   final Board board;
   final Section section;
   final String? listId;
@@ -82,6 +86,24 @@ class SideNavigation extends StatelessWidget {
       Widget? trailing,
     }) {
       final selected = page == section && id == listId;
+      if (compact) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
+          child: IconButton(
+            tooltip: label,
+            onPressed: page == null ? null : () => open(page, id),
+            style: IconButton.styleFrom(
+              minimumSize: const Size(40, 40),
+              backgroundColor: selected ? mint : Colors.transparent,
+              foregroundColor: selected ? accent : ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: Icon(icon, size: 20),
+          ),
+        );
+      }
       final color = selected
           ? accent
           : page == null
@@ -139,7 +161,7 @@ class SideNavigation extends StatelessWidget {
     }
 
     return Container(
-      width: 218,
+      width: compact ? 64 : 218,
       decoration: const BoxDecoration(
         color: Color(0xfff5f8f7),
         border: Border(right: BorderSide(color: line)),
@@ -147,37 +169,54 @@ class SideNavigation extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(13, 22, 13, 24),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(10, 12, 10, 14)
+              : const EdgeInsets.fromLTRB(13, 22, 13, 24),
           children: [
-            Row(
-              children: [
-                const SizedBox(width: 12),
-                Container(
-                  width: 33,
-                  height: 33,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    borderRadius: BorderRadius.circular(10),
+            if (compact)
+              IconButton(
+                tooltip: '展开导航栏',
+                onPressed: collapse,
+                icon: const Icon(Icons.menu, size: 20, color: accent),
+              )
+            else
+              Row(
+                children: [
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 33,
+                    height: 33,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.view_agenda_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.view_agenda_rounded,
-                    color: Colors.white,
-                    size: 20,
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Agenda',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: ink,
+                        letterSpacing: -.5,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  'Agenda',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: ink,
-                    letterSpacing: -.5,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
+                  if (collapse != null)
+                    IconButton(
+                      tooltip: '收起导航栏',
+                      onPressed: collapse,
+                      icon: const Icon(Icons.menu_open, color: muted, size: 19),
+                    ),
+                ],
+              ),
+            SizedBox(height: compact ? 10 : 22),
             entry(Icons.wb_sunny_outlined, '我的一天', page: Section.home),
             entry(Icons.calendar_today_outlined, '日历', page: Section.calendar),
             entry(
@@ -186,45 +225,65 @@ class SideNavigation extends StatelessWidget {
               page: Section.tasks,
               count: total,
             ),
-            entry(
-              Icons.inbox_rounded,
-              '收件箱',
-              page: Section.tasks,
-              id: board.inbox.id,
-              count: counts[board.inbox.id] ?? 0,
-            ),
             entry(Icons.hourglass_empty_rounded, '倒数日', page: Section.events),
-            ExpansionTile(
-              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-              dense: true,
-              initiallyExpanded: section == Section.smart,
-              leading: const Icon(Icons.filter_list, size: 19),
-              title: const Text('智能列表'),
-              children: [
-                for (final f in Filter.values)
-                  entry(
-                    Icons.chevron_right,
-                    filterNames[f.index],
-                    page: Section.smart,
-                    id: f.name,
-                  ),
-              ],
-            ),
-            entry(Icons.bar_chart_rounded, '统计', page: Section.review),
-            const Divider(height: 24, color: line),
-            Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Row(
+            if (compact)
+              PopupMenuButton<Filter>(
+                tooltip: '智能列表',
+                offset: const Offset(46, 0),
+                icon: Icon(
+                  Icons.filter_list,
+                  color: section == Section.smart ? accent : ink,
+                  size: 20,
+                ),
+                onSelected: (f) => open(Section.smart, f.name),
+                itemBuilder: (_) => [
+                  for (final f in Filter.values)
+                    CheckedPopupMenuItem(
+                      value: f,
+                      checked: section == Section.smart && listId == f.name,
+                      child: Text(filterNames[f.index]),
+                    ),
+                ],
+              )
+            else
+              ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+                dense: true,
+                initiallyExpanded: section == Section.smart,
+                leading: const Icon(Icons.filter_list, size: 19),
+                title: const Text('智能列表'),
                 children: [
-                  const Expanded(child: Text('我的列表', style: small)),
-                  IconButton(
-                    tooltip: '新建列表',
-                    onPressed: () => manage(null, '新建'),
-                    icon: const Icon(Icons.add, size: 19, color: accent),
-                  ),
+                  for (final f in Filter.values)
+                    entry(
+                      Icons.chevron_right,
+                      filterNames[f.index],
+                      page: Section.smart,
+                      id: f.name,
+                    ),
                 ],
               ),
-            ),
+            entry(Icons.bar_chart_rounded, '统计', page: Section.review),
+            const Divider(height: 24, color: line),
+            if (compact)
+              IconButton(
+                tooltip: '新建列表',
+                onPressed: () => manage(null, '新建'),
+                icon: const Icon(Icons.add, size: 20, color: accent),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Row(
+                  children: [
+                    const Expanded(child: Text('我的列表', style: small)),
+                    IconButton(
+                      tooltip: '新建列表',
+                      onPressed: () => manage(null, '新建'),
+                      icon: const Icon(Icons.add, size: 19, color: accent),
+                    ),
+                  ],
+                ),
+              ),
             for (final l in board.lists.values.where(
               (l) => !l.inbox && !l.archived,
             ))
@@ -246,10 +305,11 @@ class SideNavigation extends StatelessWidget {
                 ),
               ),
             const Divider(height: 20, color: line),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
-              child: Text('归档中心', style: small),
-            ),
+            if (!compact)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
+                child: Text('归档中心', style: small),
+              ),
             entry(Icons.task_alt, '已完成', page: Section.done),
             entry(Icons.inventory_2_outlined, '未完成存档', page: Section.archived),
             entry(Icons.folder_copy_outlined, '历史项目', page: Section.projects),

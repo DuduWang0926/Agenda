@@ -38,6 +38,33 @@ extension _Dashboard on _WorkspaceState {
       return _DaySettingsForm(
         settings: board.settings,
         save: store.configure,
+        soundControl: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(
+            completionSound
+                ? Icons.volume_up_outlined
+                : Icons.volume_off_outlined,
+            color: accent,
+          ),
+          title: const Text('任务完成提示音'),
+          subtitle: const Text('使用 Microsoft To Do 完成音效，仅在本机生效', style: small),
+          value: completionSound,
+          onChanged: (enabled) async {
+            if (enabled &&
+                !await confirm(
+                  context,
+                  '开启任务完成提示音？',
+                  '勾选任务并成功保存后，播放一次 Microsoft To Do 的完成提示音。',
+                  '确认开启',
+                )) {
+              return;
+            }
+            if (!mounted) return;
+            completionSound = enabled;
+            repaint();
+            savePreferences();
+          },
+        ),
         backups: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -153,11 +180,9 @@ extension _Dashboard on _WorkspaceState {
 
     if (home) {
       final load = day.load;
-      widgets.add(Composer(add: store.add, onSaved: () => notify('已添加到收件箱')));
       widgets.add(
         Container(
-          margin: const EdgeInsets.only(top: 16),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: mint,
             borderRadius: BorderRadius.circular(12),
@@ -236,15 +261,15 @@ extension _Dashboard on _WorkspaceState {
           if (size.maxWidth < 700) {
             return ListView(
               children: [
-                ...widgets.take(2),
+                widgets.first,
                 SizedBox(height: 265, child: planner),
-                ...widgets.skip(2),
+                ...widgets.skip(1),
               ],
             );
           }
           return Column(
             children: [
-              ...widgets.take(2),
+              SizedBox(width: double.infinity, child: widgets.first),
               Expanded(
                 child: Row(
                   children: [
@@ -254,7 +279,7 @@ extension _Dashboard on _WorkspaceState {
                       flex: 6,
                       child: ListView(
                         primary: false,
-                        children: widgets.skip(2).toList(),
+                        children: widgets.skip(1).toList(),
                       ),
                     ),
                   ],

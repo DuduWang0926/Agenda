@@ -111,7 +111,7 @@ extension _Backups on LocalInbox {
       throw const FormatException('关联缺失');
     }
     final board = (await _read(dashboard: true)).board;
-    if (board.inbox.archived) throw const FormatException('收件箱不可用');
+    if (board.inbox.archived) throw const FormatException('默认任务列表不可用');
     board.settings.validate();
     board.routine.validate();
     board.validateGraph();

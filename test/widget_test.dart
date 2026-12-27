@@ -75,7 +75,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     if (!failFirst) {
-      await tester.tap(find.text('收件箱'));
+      await tester.tap(find.text('总任务'));
       await tester.pumpAndSettle();
     }
   }
@@ -86,7 +86,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await show(tester);
-    expect(find.text('收件箱还是空的'), findsOneWidget);
+    expect(find.text('还没有任务'), findsOneWidget);
     expect(find.text('待开放'), findsNothing);
     expect(find.text('统计'), findsOneWidget);
     await tester.enterText(field, '   ');

@@ -177,6 +177,39 @@ def read(db):
                 for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments", "cycles", "task_edges", "work_logs", "routines", "alarm_marks"]}
 
 
+def resize_home(window, view):
+    # Exercise both sides of the 760 logical pixel navigation breakpoint.
+    left, top, right, bottom = win32gui.GetWindowRect(window)
+    original, height = right - left, bottom - top
+    scale = c.windll.user32.GetDpiForWindow(view) / 96
+    border = original - win32gui.GetClientRect(window)[2]
+    for target in (681, 1006, 681, None):
+        width = original if target is None else round(target * scale) + border
+        start = win32gui.GetClientRect(window)[2] + border
+        win32gui.PostMessage(window, 0x231, 0, 0)  # WM_ENTERSIZEMOVE
+        for step in range(1, 25):
+            w = round(start + (width - start) * step / 24)
+            win32gui.SetWindowPos(window, 1, 0, 0, w, height, 0x4012)
+            time.sleep(0.012)
+        win32gui.PostMessage(window, 0x232, 0, 0)  # WM_EXITSIZEMOVE
+        time.sleep(0.6)
+        assert c.windll.user32.SendMessageTimeoutW(window, 0, 0, 0, 2, 3000, None)
+        assert win32gui.GetClientRect(view) == win32gui.GetClientRect(window)
+        assert win32gui.GetClientRect(view)[2] == width - border
+        label = f"resize-{target or 'restored'}"
+        screenshot(window, label)
+        with Image.open(BUILD / f"smoke-{label}.png") as frame:
+            # A stale narrow frame leaves a black strip in the newly exposed area.
+            strip = frame.crop((int(frame.width * .8), int(frame.height * .2),
+                                int(frame.width * .95), int(frame.height * .8)))
+            assert strip.convert("L").resize((1, 1)).getpixel((0, 0)) > 100, label
+            # The green summary must actually reach the new right edge.
+            band = frame.crop((int(frame.width * .85), 0, int(frame.width * .93),
+                               int(frame.height * .4)))
+            assert sum(1 for r, g, b in band.getdata()
+                       if 220 <= r <= 231 and g - r >= 12 and b > r) > 100, label
+
+
 def run(folder, sid):
     data = folder / "store"
     data.mkdir()
@@ -202,36 +235,60 @@ def run(folder, sid):
         assert not initial["tasks"] and len(initial["task_lists"]) == 1
         view = win32gui.GetWindow(window, 5)
         assert win32gui.GetClassName(view).startswith("FLUTTER")
+        resize_home(window, view)
         for ch in TITLE:
             c.windll.user32.SendMessageW(view, 0x102, ord(ch), 1)  # WM_CHAR
-        time.sleep(0.4)
-        # Click the button center in logical pixels, accounting for sidebar and max width.
-        _, _, w, _ = win32gui.GetClientRect(view)
+        time.sleep(2.5)  # Let the startup hotkey warning finish animating.
+        # The composer spans the content pane with a fixed right inset.
+        _, _, w, h = win32gui.GetClientRect(view)
         scale = c.windll.user32.GetDpiForWindow(view) / 96
-        if w / scale >= 760:
-            x = w / 2 + (109 + min((w / scale - 218) / 2, 500) - 92) * scale
-            y = 128 * scale
-        else:
-            x, y = w - 64 * scale, 115 * scale
+        x = w - (72 if w / scale >= 760 else 64) * scale
+        y = h - 45 * scale
+        today = datetime.now().date().isoformat()
         coord = round(x) | (round(y) << 16)
         win32gui.PostMessage(view, 0x200, 0, coord)
+        time.sleep(0.1)
         win32gui.PostMessage(view, 0x201, 1, coord)
+        time.sleep(0.1)
         win32gui.PostMessage(view, 0x202, 0, coord)
         time.sleep(1)
         screenshot(window, "added")
         saved = read(db)
         assert len(saved["tasks"]) == 1 and TITLE in saved["tasks"][0], saved
         assert len(saved["changes"]) == 2
+        with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
+            planned = conn.execute("SELECT planned FROM tasks").fetchone()[0]
+            assert planned in (today, datetime.now().date().isoformat()), planned
     with assets_drive(exe.parent / "data/flutter_assets") as root, running(exe, sid, root) as window:
         screenshot(window, "reopened")
         view = win32gui.GetWindow(window, 5)
         scale = c.windll.user32.GetDpiForWindow(view) / 96
-        # Open Inbox to verify that the unplanned task remains accessible.
-        coord = round(90 * scale) | (round(224 * scale) << 16)
+        # Open All Tasks to verify the scheduled task remains accessible.
+        coord = round(90 * scale) | (round(182 * scale) << 16)
         for message in (0x200, 0x201, 0x202):
             win32gui.PostMessage(view, message, int(message == 0x201), coord)
         time.sleep(0.8)
-        screenshot(window, "inbox")
+        screenshot(window, "tasks")
+        before = win32gui.GetWindowRect(window)
+
+        def click(x, y):
+            pos = round(x * scale) | (round(y * scale) << 16)
+            for msg in (0x200, 0x201, 0x202):
+                win32gui.PostMessage(view, msg, int(msg == 0x201), pos)
+                time.sleep(0.06)
+            time.sleep(0.5)
+
+        click(370, 119)
+        screenshot(window, "task-panel")
+        assert win32gui.GetWindowRect(window) == before
+        with Image.open(BUILD / "smoke-task-panel.png") as panel:
+            gray = panel.convert("L")
+            assert 50 < gray.getpixel((panel.width // 3, panel.height // 2)) < 160
+            assert gray.getpixel((panel.width * 9 // 10, panel.height // 2)) > 180
+        click(330, 340)
+        screenshot(window, "task-dismissed")
+        with Image.open(BUILD / "smoke-task-dismissed.png") as frame:
+            assert frame.convert("L").getpixel((frame.width // 3, frame.height // 2)) > 180
         coord = round(90 * scale) | (round(140 * scale) << 16)
         for message in (0x200, 0x201, 0x202):
             win32gui.PostMessage(view, message, int(message == 0x201), coord)
@@ -253,7 +310,7 @@ def execution_smoke(db, exe, sid):
     config = dict(enabled=True, clock="09:00", capacity=270, advance=0,
                   key="Ctrl+Alt+T", disabled=[], overrides={})
     with closing(sqlite3.connect(db)) as conn:
-        conn.execute("UPDATE tasks SET due=?, due_time=?, zone='UTC' WHERE id=?",
+        conn.execute("UPDATE tasks SET planned=NULL, due=?, due_time=?, zone='UTC' WHERE id=?",
                      (now.strftime("%Y-%m-%d"), now.strftime("%H:%M"), task))
         conn.execute("INSERT INTO routines (id, created_us, updated_us, version, "
                      "modified_by, deleted, payload) VALUES ('routine',1,1,1,'smoke',0,?)",

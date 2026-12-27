@@ -1,11 +1,86 @@
 part of 'inbox_page.dart';
 
 extension _Actions on _WorkspaceState {
-  void notify(String text) {
+  Future<void> reorderRows(List<TreeRow> rows, int from, int to) async {
+    if (from == to || from >= rows.length) return;
+    final source = rows[from];
+    final down = to > from;
+    for (
+      var i = math.min(to, rows.length - 1);
+      down ? i > from : i < from;
+      i += down ? -1 : 1
+    ) {
+      final target = rows[i];
+      if (source.depth != target.depth ||
+          (source.depth != 0 && source.node.parentId != target.node.parentId)) {
+        continue;
+      }
+      try {
+        await store.placeTask(source.node.id, target.node.id, after: down);
+      } catch (e) {
+        notify(messageFor(e));
+      }
+      return;
+    }
+  }
+
+  Future<void> saveInline(TaskNode node, TaskFields fields) async {
+    try {
+      fields.validate();
+      final scope = board.membership.containsKey(node.id)
+          ? await chooseScope(context)
+          : Scope.once;
+      if (!mounted || scope == null) return;
+      await store.edit(node, fields, scope: scope);
+    } catch (e) {
+      notify(messageFor(e));
+    }
+  }
+
+  void notify(String text, {VoidCallback? undo}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    final messenger = notices.currentState;
+    if (messenger == null) return;
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          persist: false,
+          actionOverflowThreshold: 0.5,
+          content: Row(
+            children: [
+              Icon(
+                undo == null ? Icons.info_outline : Icons.check_circle_outline,
+                color: accent,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: undo == null ? null : 2,
+                  overflow: undo == null ? null : TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          action: undo == null
+              ? null
+              : SnackBarAction(label: '撤销', onPressed: undo),
+        ),
+      );
+  }
+
+  Future<void> playCompletion() async {
+    try {
+      final ok = await _WorkspaceState.desktop.invokeMethod<bool>('completed');
+      if (ok == false) debugPrint('Completion sound unavailable');
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
   }
 
   Future<void> manage(String? id, String action) async {
@@ -46,6 +121,87 @@ extension _Actions on _WorkspaceState {
     }
   }
 
+  Future<void> showTaskPanel(TaskNode initial) async {
+    final scale = MediaQuery.textScalerOf(context);
+    final previous = selection;
+    selection = initial.id;
+    repaint();
+    try {
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: '关闭任务详情',
+        barrierColor: const Color(0x99000000),
+        transitionDuration: const Duration(milliseconds: 240),
+        transitionBuilder: (_, animation, _, child) => SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+          child: child,
+        ),
+        pageBuilder: (ctx, _, _) {
+          final width = MediaQuery.sizeOf(ctx).width;
+          return Align(
+            alignment: Alignment.centerRight,
+            child: SizedBox(
+              key: const ValueKey('task-panel'),
+              width: math.min(width * .9, (width * .42).clamp(380.0, 480.0)),
+              height: double.infinity,
+              child: Material(
+                elevation: 16,
+                child: ScaffoldMessenger(
+                  child: Scaffold(
+                    backgroundColor: const Color(0xfff7f8f8),
+                    body: SafeArea(
+                      child: Consumer(
+                        builder: (context, ref, _) {
+                          final live = ref.watch(_boardProvider).value ?? board;
+                          final task = live.nodes[initial.id];
+                          if (task == null || task.stage != initial.stage) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (ctx.mounted &&
+                                  ModalRoute.of(ctx)!.isCurrent) {
+                                Navigator.pop(ctx);
+                              }
+                            });
+                          }
+                          if (task == null) return const SizedBox.shrink();
+                          return MediaQuery(
+                            data: MediaQuery.of(context)
+                                .copyWith(textScaler: scale),
+                            child: TaskDetail(
+                              key: ValueKey(task.id),
+                              saveInline: saveInline,
+                              today: day.date,
+                              node: task,
+                              board: live,
+                              local: local,
+                              openBlock: (e) {
+                                Navigator.pop(ctx);
+                                editBlock(existing: e);
+                              },
+                              perform: perform,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    } finally {
+      if (mounted) {
+        selection = previous;
+        repaint();
+      }
+    }
+  }
+
   Future<void> perform(TaskNode node, Command action) async {
     final id = node.id;
     try {
@@ -61,34 +217,7 @@ extension _Actions on _WorkspaceState {
         case Command.schedule:
           await editBlock(task: node);
         case Command.expand:
-          final result = await showDialog<Command>(
-            context: context,
-            builder: (ctx) => Dialog.fullscreen(
-              child: Scaffold(
-                appBar: AppBar(
-                  title: const Text('任务'),
-                  leading: CloseButton(onPressed: () => Navigator.pop(ctx)),
-                ),
-                body: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 780),
-                    child: TaskDetail(
-                      node: node,
-                      board: board,
-                      local: local,
-                      standalone: true,
-                      openBlock: (e) {
-                        Navigator.pop(ctx);
-                        editBlock(existing: e);
-                      },
-                      perform: (_, command) => Navigator.pop(ctx, command),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-          if (result != null && mounted) await perform(node, result);
+          await showTaskPanel(node);
         case Command.today:
         case Command.clear:
         case Command.plan:
@@ -144,7 +273,12 @@ extension _Actions on _WorkspaceState {
               },
             ),
           );
-          if (ok == true && mounted && child) reveal(newId!, node.listId);
+          if (ok == true &&
+              mounted &&
+              child &&
+              ModalRoute.of(context)!.isCurrent) {
+            reveal(newId!, node.listId);
+          }
         case Command.move:
           final dest = await destination(context, board, node);
           if (dest == null || !mounted) return;
@@ -176,7 +310,15 @@ extension _Actions on _WorkspaceState {
             Transition.complete,
             cancelFuture: cancel,
           );
-          notify('已完成，可在「已完成」中撤销');
+          if (completionSound) unawaited(playCompletion());
+          notify(
+            '已完成 · ${node.fields.title}',
+            undo: () {
+              if (mounted && board.nodes[id]?.stage == Stage.done) {
+                perform(board.nodes[id]!, Command.undo);
+              }
+            },
+          );
         case Command.undo:
           await store.changeState(id, Transition.undo);
           notify('已撤销完成');

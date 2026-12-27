@@ -97,7 +97,7 @@ const wchar_t* WindowClassRegistrar::GetWindowClass() {
     window_class.hInstance = GetModuleHandle(nullptr);
     window_class.hIcon =
         LoadIcon(window_class.hInstance, MAKEINTRESOURCE(IDI_APP_ICON));
-    window_class.hbrBackground = 0;
+    window_class.hbrBackground = static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH));
     window_class.lpszMenuName = nullptr;
     window_class.lpfnWndProc = Win32Window::WndProc;
     RegisterClass(&window_class);
@@ -135,7 +135,7 @@ bool Win32Window::Create(const std::wstring& title,
   double scale_factor = dpi / 96.0;
 
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+      window_class, title.c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);
@@ -173,6 +173,18 @@ LRESULT CALLBACK Win32Window::WndProc(HWND const window,
   return DefWindowProc(window, message, wparam, lparam);
 }
 
+void Win32Window::ResizeContent() {
+  if (!child_content_ || IsIconic(window_handle_)) return;
+  RECT target = GetClientArea();
+  RECT current{};
+  GetClientRect(child_content_, &current);
+  if (target.right <= 0 || target.bottom <= 0 || EqualRect(&target, &current)) {
+    return;
+  }
+  SetWindowPos(child_content_, nullptr, 0, 0, target.right, target.bottom,
+               SWP_NOACTIVATE | SWP_NOZORDER);
+}
+
 LRESULT
 Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
@@ -197,15 +209,29 @@ Win32Window::MessageHandler(HWND hwnd,
 
       return 0;
     }
-    case WM_SIZE: {
-      RECT rect = GetClientArea();
-      if (child_content_ != nullptr) {
-        // Size and position the child window.
-        MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
-                   rect.bottom - rect.top, TRUE);
+    case WM_ENTERSIZEMOVE:
+      sizing_ = true;
+      break;
+    case WM_SIZE:
+      // Don't keep reallocating the Flutter surface during a drag. Commit
+      // on a short pause, or immediately when the user releases the border.
+      if (sizing_) {
+        resize_timer_ = SetTimer(hwnd, 0xA611, 90, nullptr);
       }
+      if (!resize_timer_) ResizeContent();
       return 0;
-    }
+    case WM_TIMER:
+      if (!resize_timer_ || wparam != resize_timer_) break;
+      KillTimer(hwnd, resize_timer_);
+      resize_timer_ = 0;
+      ResizeContent();
+      return 0;
+    case WM_EXITSIZEMOVE:
+      sizing_ = false;
+      if (resize_timer_) KillTimer(hwnd, resize_timer_);
+      resize_timer_ = 0;
+      ResizeContent();
+      return 0;
 
     case WM_ACTIVATE:
       if (child_content_ != nullptr) {

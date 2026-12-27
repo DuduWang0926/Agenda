@@ -13,7 +13,7 @@ class _PlannerState extends State<_Planner> {
   Board get board => w.board;
   DayView get day => w.day;
   bool sidebar = false;
-  int mode = 0;
+  late int mode = widget.home ? 0 : 1;
   DateTime? selected;
   DateTime get date => widget.home ? day.date : selected ?? day.date;
   bool? due;
@@ -156,115 +156,8 @@ class _PlannerState extends State<_Planner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * .35,
-          ),
-          child: SingleChildScrollView(
-            primary: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 4,
-                  runSpacing: 5,
-                  children: [
-                    IconButton(
-                      tooltip: '上一个周期',
-                      onPressed: () => move(-1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    TextButton(
-                      onPressed: pick,
-                      child: Text(
-                        mode == 2
-                            ? calendarDay(date).substring(0, 7)
-                            : calendarDay(date),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: '下一个周期',
-                      onPressed: () => move(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                    TextButton(
-                      onPressed: () => jump(null),
-                      child: const Text('今天'),
-                    ),
-                    for (var i = 0; i < 4; i++)
-                      ChoiceChip(
-                        showCheckmark: false,
-                        selected: mode == i,
-                        label: Text(['日', '周', '月', '日程列表'][i]),
-                        onSelected: (_) => jump(date, view: i),
-                      ),
-                    FilledButton.icon(
-                      onPressed: () => w.editBlock(
-                        start: date.add(const Duration(hours: 9)),
-                      ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('新建日程'),
-                    ),
-                    TextButton.icon(
-                      onPressed: w.exchange,
-                      icon: const Icon(Icons.sync_alt),
-                      label: const Text('ICS 与系列'),
-                    ),
-                    if (mode < 2)
-                      TextButton.icon(
-                        onPressed: () => setState(() => sidebar = !sidebar),
-                        icon: const Icon(Icons.view_sidebar_outlined),
-                        label: const Text('拖入任务'),
-                      ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final c in board.calendars)
-                      FilterChip(
-                        label: Text(
-                          c.name,
-                          style: TextStyle(color: Color(c.color)),
-                        ),
-                        selected: c.visible,
-                        selectedColor: Color(c.color).withValues(alpha: .12),
-                        onSelected: (_) async {
-                          try {
-                            await w.store.saveCalendar(c.toggle());
-                          } catch (e) {
-                            w.notify(messageFor(e));
-                          }
-                        },
-                        deleteIcon: const Icon(Icons.edit_outlined, size: 15),
-                        deleteButtonTooltipMessage: '编辑日历',
-                        onDeleted: () => w.editCalendar(c),
-                      ),
-                    IconButton(
-                      tooltip: '新建日历',
-                      onPressed: () => w.editCalendar(),
-                      icon: const Icon(Icons.add_circle_outline, size: 20),
-                    ),
-                    FilterChip(
-                      label: const Text('截止标记'),
-                      selected: markers,
-                      onSelected: (v) => setState(() => due = v),
-                    ),
-                    Text(
-                      board.settings.zone.isEmpty
-                          ? '本机时区'
-                          : board.settings.zone,
-                      style: small,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const Divider(color: line),
+        controls(),
+        const Divider(color: line, height: 10),
         Expanded(
           child: switch (mode) {
             2 => month(),
@@ -290,6 +183,7 @@ class _PlannerState extends State<_Planner> {
                             feedback: feedback(n.fields.title),
                             child: ListTile(
                               key: ValueKey('drag-${n.id}'),
+                              onTap: () => w.perform(n, Command.expand),
                               leading: const Icon(Icons.drag_indicator),
                               title: Text(n.fields.title),
                               subtitle: Text(
@@ -308,6 +202,213 @@ class _PlannerState extends State<_Planner> {
           },
         ),
       ],
+    );
+  }
+
+  Widget controls() {
+    final theme = Theme.of(context);
+    final dateControls = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton(
+          tooltip: '上一个周期',
+          onPressed: () => move(-1),
+          icon: const Icon(Icons.chevron_left),
+        ),
+        TextButton(
+          onPressed: pick,
+          child: Text(
+            mode == 2 ? calendarDay(date).substring(0, 7) : calendarDay(date),
+          ),
+        ),
+        IconButton(
+          tooltip: '下一个周期',
+          onPressed: () => move(1),
+          icon: const Icon(Icons.chevron_right),
+        ),
+        TextButton(onPressed: () => jump(null), child: const Text('今天')),
+      ],
+    );
+    final views = DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xfff1f5f4),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Wrap(
+          children: [
+            for (var i = 0; i < 4; i++)
+              ChoiceChip(
+                showCheckmark: false,
+                selected: mode == i,
+                label: Text(['日', '周', '月', '日程列表'][i]),
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  color: mode == i ? accent : muted,
+                  fontWeight: mode == i ? FontWeight.bold : FontWeight.normal,
+                ),
+                side: BorderSide.none,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                selectedColor: Colors.white,
+                backgroundColor: Colors.transparent,
+                onSelected: (_) => jump(date, view: i),
+              ),
+          ],
+        ),
+      ),
+    );
+    final create = FilledButton.icon(
+      onPressed: () => w.editBlock(start: date.add(const Duration(hours: 9))),
+      icon: const Icon(Icons.add, size: 18),
+      label: const Text('新建日程'),
+    );
+    final calendars = <Widget>[
+      for (final c in board.calendars)
+        FilterChip(
+          label: Text(c.name, style: TextStyle(color: Color(c.color))),
+          selected: c.visible,
+          selectedColor: Color(c.color).withValues(alpha: .12),
+          onSelected: (_) async {
+            try {
+              await w.store.saveCalendar(c.toggle());
+            } catch (e) {
+              w.notify(messageFor(e));
+            }
+          },
+          deleteIcon: const Icon(Icons.edit_outlined, size: 15),
+          deleteButtonTooltipMessage: '编辑日历',
+          onDeleted: () => w.editCalendar(c),
+        ),
+      IconButton(
+        tooltip: '新建日历',
+        onPressed: () => w.editCalendar(),
+        icon: const Icon(Icons.add_circle_outline, size: 20),
+      ),
+      FilterChip(
+        label: const Text('截止标记'),
+        selected: markers,
+        onSelected: (v) => setState(() => due = v),
+      ),
+      Text(
+        board.settings.zone.isEmpty ? '本机时区' : board.settings.zone,
+        style: small,
+      ),
+    ];
+    final tools = <Widget>[
+      TextButton.icon(
+        onPressed: w.exchange,
+        icon: const Icon(Icons.sync_alt),
+        label: const Text('ICS 与系列'),
+      ),
+      if (mode < 2)
+        TextButton.icon(
+          onPressed: () => setState(() => sidebar = !sidebar),
+          icon: const Icon(Icons.view_sidebar_outlined),
+          label: const Text('拖入任务'),
+        ),
+    ];
+    return Theme(
+      data: theme.copyWith(
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            iconSize: 19,
+            minimumSize: const Size.square(32),
+            padding: const EdgeInsets.all(6),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(36, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            textStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(44, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ),
+        chipTheme: theme.chipTheme.copyWith(
+          side: BorderSide.none,
+          backgroundColor: const Color(0xfff1f5f4),
+          selectedColor: mint,
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          labelStyle: const TextStyle(fontSize: 13, color: ink),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, size) {
+          final roomy =
+              size.maxWidth >=
+              700 *
+                  math.max(1, MediaQuery.textScalerOf(context).scale(14) / 14);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              w.pageHeader(
+                sectionNames[Section.calendar.index],
+                beside: roomy ? dateControls : null,
+                actions: [
+                  if (roomy) ...[views, const SizedBox(width: 14)],
+                  create,
+                ],
+              ),
+              const SizedBox(height: 4),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .24,
+                ),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!roomy)
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [dateControls, views],
+                        ),
+                      if (roomy)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: calendars,
+                              ),
+                            ),
+                            ...tools,
+                          ],
+                        )
+                      else
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [...calendars, ...tools],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -459,6 +560,11 @@ class _PlannerState extends State<_Planner> {
                       [
                         TextButton(
                           onPressed: () => jump(d, view: 0),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 32),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           child: Text(
                             '${calendarDay(d).substring(5)} ${weekday(d)}',
                             style: TextStyle(
@@ -474,11 +580,11 @@ class _PlannerState extends State<_Planner> {
                     primary: false,
                     child: Column(
                       children: [
-                        if (!widget.home || upper.any((r) => r.isNotEmpty))
+                        if (upper.any((r) => r.isNotEmpty))
                           strip('全天', [
                             for (final r in upper) r.map(chip).toList(),
                           ]),
-                        if (markers)
+                        if (dueRows.any((r) => r.isNotEmpty))
                           strip('截止', [
                             for (final r in dueRows) r.map(deadline).toList(),
                           ]),
@@ -602,14 +708,24 @@ class _PlannerState extends State<_Planner> {
   );
 
   final targets = List.generate(7, (_) => GlobalKey());
-  Widget feedback(String label) => Material(
-    elevation: 4,
-    color: mint,
-    child: Padding(
-      padding: const EdgeInsets.all(8),
-      child: Text(label, style: const TextStyle(color: accent)),
+  Widget feedback(String label) => _dragPreview(
+    Material(
+      type: MaterialType.transparency,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 280),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        child: Text(
+          label,
+          style: const TextStyle(color: accent, fontWeight: FontWeight.w600),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
     ),
+    0,
+    const AlwaysStoppedAnimation<double>(1),
   );
+
   Future<void> drop(Object data, DateTime start) async {
     if (data is TaskNode) {
       await w.editBlock(task: data, start: start);

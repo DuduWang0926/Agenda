@@ -5,9 +5,10 @@ class _DaySettingsForm extends StatefulWidget {
     required this.settings,
     required this.save,
     required this.backups,
+    required this.soundControl,
   });
   final DaySettings settings;
-  final Widget backups;
+  final Widget backups, soundControl;
   final Future<void> Function(DaySettings) save;
   @override
   State<_DaySettingsForm> createState() => _SettingsState();
@@ -50,6 +51,8 @@ class _SettingsState extends State<_DaySettingsForm> {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.symmetric(vertical: 8),
     children: [
+      widget.soundControl,
+      const Divider(height: 24, color: line),
       const Text('临近窗口从明天算起，包含最后一天。设为 0 可关闭对应提示。', style: small),
       const SizedBox(height: 20),
       TextFormField(

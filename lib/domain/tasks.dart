@@ -238,6 +238,7 @@ abstract interface class TaskStore implements Inbox {
     Scope scope = Scope.once,
   });
   Future<void> move(String id, String listId, String? parentId);
+  Future<void> placeTask(String id, String target, {required bool after});
   Future<void> reorder(String id, int direction);
   Future<void> changeState(
     String id,

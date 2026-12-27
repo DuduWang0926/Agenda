@@ -90,7 +90,7 @@ class _Snapshot {
         .map(
           (l) => Project(
             l.id,
-            l.name,
+            l.systemKey == 'inbox' ? '总任务' : l.name,
             inbox: l.systemKey == 'inbox',
             archived: l.archivedUs != null,
             position: l.position,
@@ -111,7 +111,9 @@ class _Snapshot {
   int firstPosition(String listId, String? parentId) {
     var first = 0;
     for (final t in tasks.values) {
-      if (t.listId == listId && t.parentId == parentId && t.position < first) {
+      if ((parentId == null || t.listId == listId) &&
+          t.parentId == parentId &&
+          t.position < first) {
         first = t.position;
       }
     }
@@ -225,7 +227,7 @@ class LocalInbox implements TaskStore {
         db.taskLists,
       )..where((l) => l.systemKey.equals('inbox'))).getSingleOrNull();
       if (existing != null) return (deviceId, existing.id);
-      final list = await _insertList('收件箱', deviceId, 0, systemKey: 'inbox');
+      final list = await _insertList('总任务', deviceId, 0, systemKey: 'inbox');
       return (deviceId, list.id);
     });
     _deviceId = ids.$1;
@@ -640,6 +642,34 @@ class LocalInbox implements TaskStore {
               position: node.id == id ? position : old.position,
             ),
           );
+        }
+      });
+
+  // Share root order across lists without changing ownership.
+  @override
+  Future<void> placeTask(String id, String target, {required bool after}) =>
+      db.transaction(() async {
+        if (id == target) return;
+        final snapshot = await _read();
+        final rows = snapshot.board.rows();
+        final source = rows.where((r) => r.node.id == id).firstOrNull;
+        if (source == null) throw StateError('任务已变更，请重新排序');
+        final peers = [
+          for (final r in rows)
+            if (source.depth == 0
+                ? r.depth == 0
+                : r.node.parentId == source.node.parentId)
+              r.node.id,
+        ];
+        if (!peers.contains(target)) throw StateError('请在同一层级内排序');
+        final first = snapshot.tasks[peers.first]!.position;
+        peers.remove(id);
+        peers.insert(peers.indexOf(target) + (after ? 1 : 0), id);
+        for (var i = 0; i < peers.length; i++) {
+          final task = snapshot.tasks[peers[i]]!;
+          if (task.position != first + i) {
+            await _save(task, task.copyWith(position: first + i));
+          }
         }
       });
 

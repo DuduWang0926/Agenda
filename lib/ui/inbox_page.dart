@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show DelayedMultiDragGestureRecognizer;
 import 'package:flutter/services.dart'
-    show MethodChannel, MissingPluginException;
+    show MethodChannel, MissingPluginException, PlatformException;
 
 import 'package:file_selector/file_selector.dart';
 
@@ -34,6 +36,7 @@ part 'repeat_panel.dart';
 part 'execution.dart';
 part 'review.dart';
 
+final layoutFileProvider = Provider<File?>((_) => null);
 final backupFilesProvider = Provider<BackupFiles>((_) => const BackupFiles());
 final clockProvider = Provider<Clock>((_) => DateTime.now);
 
@@ -66,6 +69,21 @@ class AgendaApp extends StatelessWidget {
         surface: Colors.white,
       ),
       scaffoldBackgroundColor: Colors.white,
+      dividerTheme: const DividerThemeData(color: line),
+      // Leave the bottom task composer accessible during alerts.
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Color(0xfaf2fbf8),
+        contentTextStyle: TextStyle(color: ink, fontSize: 14),
+        actionTextColor: accent,
+        closeIconColor: muted,
+        elevation: 3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          side: BorderSide(color: Color(0xffc9e6df)),
+        ),
+        insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 88),
+      ),
       fontFamily: 'Segoe UI',
       fontFamilyFallback: const ['Microsoft YaHei UI', 'Microsoft YaHei'],
       inputDecorationTheme: InputDecorationTheme(
@@ -118,6 +136,7 @@ class _Home extends ConsumerWidget {
           ),
         ),
         child: _Workspace(
+          layoutFile: ref.watch(layoutFileProvider),
           board: board,
           store: ref.watch(inboxProvider).requireValue,
           clock: ref.watch(clockProvider),
@@ -131,12 +150,14 @@ class _Home extends ConsumerWidget {
 
 class _Workspace extends StatefulWidget {
   const _Workspace({
+    required this.layoutFile,
     required this.board,
     required this.store,
     required this.local,
     required this.clock,
     required this.files,
   });
+  final File? layoutFile;
   final Board board;
   final TaskStore store;
   final LocalTime local;
@@ -147,6 +168,45 @@ class _Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
+  final notices = GlobalKey<ScaffoldMessengerState>();
+  bool navCompact = false, completionSound = false;
+
+  void restorePanels() {
+    final file = widget.layoutFile;
+    if (file == null) return;
+    try {
+      if (!file.existsSync()) return;
+      final values = jsonDecode(file.readAsStringSync());
+      if (values is Map) {
+        completionSound = values['completionSound'] == true;
+        navCompact = values['navHidden'] == true;
+      }
+    } on FileSystemException {
+      return;
+    } on FormatException {
+      return;
+    }
+  }
+
+  void toggleNavigation() {
+    setState(() => navCompact = !navCompact);
+    savePreferences();
+  }
+
+  void savePreferences() {
+    try {
+      widget.layoutFile?.writeAsStringSync(
+        jsonEncode({
+          'navHidden': navCompact,
+          'completionSound': completionSound,
+        }),
+      );
+    } on FileSystemException {
+      notify('无法保存本机偏好，本次仍可使用');
+    }
+  }
+
+  final expandedDone = <String?>{};
   late Timer timer;
   static const desktop = MethodChannel('agenda/desktop');
   int desktopStatus = 0;
@@ -181,6 +241,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    restorePanels();
     WidgetsBinding.instance.addObserver(this);
     desktop.setMethodCallHandler((call) async {
       if (!mounted) return;
@@ -267,7 +328,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       scaffold.currentState!.closeDrawer();
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
+    notices.currentState?.clearSnackBars();
     setState(() {
       section = page;
       filter = page == Section.smart ? Filter.values.byName(id!) : null;
@@ -283,19 +344,71 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   }
 
   void reveal(String id, String list) {
-    navigate(Section.tasks, list, select: id);
+    final target = list == board.inbox.id ? null : list;
+    navigate(Section.tasks, target, select: id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !scroll.hasClients) return;
-      final index = board.rows(listId: list).indexWhere((r) => r.node.id == id);
+      final index = board
+          .rows(listId: target)
+          .indexWhere((r) => r.node.id == id);
       if (index > 0) {
         scroll.jumpTo((index * 64.0).clamp(0, scroll.position.maxScrollExtent));
       }
     });
   }
 
-  void select(TaskNode node, bool wide) {
-    setState(() => selection = node.id);
-    if (!wide) perform(node, Command.expand);
+  Widget pageHeader(
+    String title, {
+    Widget? beside,
+    List<Widget> actions = const [],
+  }) {
+    final narrow = MediaQuery.sizeOf(context).width < 760;
+    final label = Text(
+      title,
+      key: const ValueKey('page-title'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontSize: 22,
+        height: 1.25,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+    );
+    return SizedBox(
+      height: math.max(40, MediaQuery.textScalerOf(context).scale(32)),
+      child: Row(
+        children: [
+          if (narrow)
+            SizedBox(
+              width: 40,
+              child: DrawerButton(
+                onPressed: () => scaffold.currentState?.openDrawer(),
+              ),
+            ),
+          if (beside == null)
+            Expanded(child: label)
+          else ...[
+            label,
+            const SizedBox(width: 18),
+            Expanded(child: beside),
+          ],
+          ...actions,
+          if (board.routine.enabled)
+            IconButton(
+              tooltip: '提醒中心',
+              onPressed: showAlerts,
+              icon: Icon(
+                delivered.isEmpty
+                    ? Icons.notifications_none
+                    : Icons.notifications_active,
+                color: accent,
+                size: 20,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -335,6 +448,15 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
             collapsed: collapsed,
             order: order,
           );
+    final completed = tasks
+        ? board
+              .rows(listId: listId, stage: Stage.done, query: query)
+              .where((r) => !board.lists[r.node.listId]!.archived)
+              .toList()
+        : <TreeRow>[];
+    final expanded = expandedDone.contains(listId);
+    final visible = [...rows, if (expanded) ...completed];
+    final draggable = tasks && query.isEmpty && order == TaskOrder.manual;
     final projects = board.lists.values
         .where(
           (l) =>
@@ -344,15 +466,13 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
         )
         .toList();
     final overview = archive && listId == null;
-    final wide = width >= 1030 && !overview && rows.isNotEmpty;
-    final current =
-        rows.where((r) => r.node.id == selection).firstOrNull?.node ??
-        rows.firstOrNull?.node;
     final name = filter != null
         ? filterNames[filter!.index]
         : board.lists[listId]?.name ??
               (tasks ? '总任务' : sectionNames[section.index]);
     final nav = SideNavigation(
+      compact: navCompact && !narrow,
+      collapse: narrow ? null : toggleNavigation,
       board: board,
       section: section,
       listId: filter?.name ?? listId,
@@ -366,52 +486,26 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
         children: [
           if (!narrow) nav,
           Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: section == Section.calendar ? 1600 : 1000,
+            child: _CenterPane(
+              messenger: notices,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  narrow ? 16 : 24,
+                  12,
+                  narrow ? 16 : 24,
+                  0,
                 ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: narrow
-                        ? 16
-                        : wide
-                        ? 24
-                        : 44,
-                  ),
-                  child: Column(
-                    children: [
-                      SizedBox(height: narrow ? 20 : 36),
-                      Row(
-                        children: [
-                          if (narrow) const DrawerButton(),
+                child: Column(
+                  children: [
+                    if (section != Section.calendar) ...[
+                      pageHeader(
+                        name,
+                        actions: [
                           if (archive && !overview)
-                            BackButton(
-                              onPressed: () => navigate(Section.projects, null),
-                            ),
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                color: ink,
-                              ),
-                            ),
-                          ),
-                          if (board.routine.enabled)
                             IconButton(
-                              tooltip: '提醒中心',
-                              onPressed: showAlerts,
-                              icon: Icon(
-                                delivered.isEmpty
-                                    ? Icons.notifications_none
-                                    : Icons.notifications_active,
-                                color: accent,
-                              ),
+                              tooltip: '返回历史项目',
+                              icon: const Icon(Icons.arrow_back),
+                              onPressed: () => navigate(Section.projects, null),
                             ),
                           if (section == Section.home)
                             Text(day.today, style: small),
@@ -449,148 +543,186 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      if (special)
-                        Expanded(child: dashboard())
-                      else ...[
-                        if (filter == Filter.week || filter == Filter.month)
-                          periodBar(),
-                        if (searching)
-                          TextField(
-                            autofocus: true,
-                            controller: search,
-                            onChanged: (_) {
-                              setState(() {});
-                              top();
-                            },
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search),
-                              hintText: overview
-                                  ? '搜索列表、标题、备注或标签'
-                                  : '搜索标题、备注或标签',
+                      const SizedBox(height: 8),
+                    ],
+                    if (special)
+                      Expanded(child: dashboard())
+                    else ...[
+                      if (filter == Filter.week || filter == Filter.month)
+                        periodBar(),
+                      if (searching)
+                        TextField(
+                          autofocus: true,
+                          controller: search,
+                          onChanged: (_) {
+                            setState(() {});
+                            top();
+                          },
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search),
+                            hintText: overview ? '搜索列表、标题、备注或标签' : '搜索标题、备注或标签',
+                          ),
+                        ),
+                      if (archive && !overview)
+                        Row(
+                          children: [
+                            const Expanded(child: Text('项目已归档', style: small)),
+                            TextButton.icon(
+                              onPressed: () => manage(listId, '恢复列表'),
+                              icon: const Icon(Icons.restore),
+                              label: const Text('恢复列表'),
                             ),
-                          )
-                        else if (tasks)
-                          Composer(
-                            key: ValueKey(listId),
-                            add: (title) async {
-                              if (listId == null || listId == board.inbox.id) {
-                                await store.add(title);
-                              } else {
-                                await store.createTask(
-                                  TaskFields(title.value),
-                                  listId: listId,
-                                );
-                              }
-                            },
-                            onSaved: () {
+                          ],
+                        ),
+                      if (searching) const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              overview
+                                  ? '${projects.length} 个项目'
+                                  : tasks && query.isEmpty
+                                  ? '${board.nodes.values.where((n) => board.isActive(n) && (listId == null || n.listId == listId)).length} 个任务'
+                                  : '${rows.length + completed.length} 个结果',
+                              style: small,
+                            ),
+                          ),
+                          Text(
+                            overview ? '本机存储' : _orders[order.index],
+                            style: small,
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 14, color: line),
+                      Expanded(
+                        child: overview
+                            ? _projects(projects)
+                            : rows.isEmpty && completed.isEmpty
+                            ? _Empty(
+                                text: query.isNotEmpty
+                                    ? '没有匹配的任务'
+                                    : tasks
+                                    ? '还没有任务'
+                                    : '暂无记录',
+                              )
+                            : ReorderableListView.builder(
+                                scrollController: scroll,
+                                buildDefaultDragHandles: false,
+                                proxyDecorator: _dragPreview,
+                                onReorderItem: (from, to) {
+                                  if (draggable) reorderRows(rows, from, to);
+                                },
+                                itemCount:
+                                    visible.length +
+                                    (completed.isEmpty ? 0 : 1),
+                                itemBuilder: (_, index) {
+                                  if (index == rows.length) {
+                                    return ListTile(
+                                      key: ValueKey(('done', listId)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      leading: Icon(
+                                        expanded
+                                            ? Icons.expand_more
+                                            : Icons.chevron_right,
+                                      ),
+                                      title: Text(
+                                        '已完成任务（${completed.length}）',
+                                        style: const TextStyle(
+                                          color: muted,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      onTap: () => setState(() {
+                                        if (!expandedDone.add(listId)) {
+                                          expandedDone.remove(listId);
+                                        }
+                                      }),
+                                    );
+                                  }
+                                  final row =
+                                          visible[index > rows.length
+                                              ? index - 1
+                                              : index],
+                                      n = row.node;
+                                  final tile = TaskRow(
+                                    row: row,
+                                    board: board,
+                                    selected: selection == n.id,
+                                    showList: listId == null,
+                                    collapsed: collapsed.contains(n.id),
+                                    activate: () => perform(n, Command.expand),
+                                    perform: perform,
+                                    toggle: () => setState(() {
+                                      if (!collapsed.add(n.id)) {
+                                        collapsed.remove(n.id);
+                                      }
+                                    }),
+                                  );
+                                  return Column(
+                                    key: ValueKey(n.id),
+                                    children: [
+                                      draggable && index < rows.length
+                                          ? _TaskDragStart(
+                                              index: index,
+                                              child: tile,
+                                            )
+                                          : tile,
+                                      if (index + 1 < rows.length ||
+                                          index > rows.length &&
+                                              index < visible.length)
+                                        const Divider(
+                                          height: 5,
+                                          indent: 8,
+                                          endIndent: 8,
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                    if (section == Section.home || (tasks && !searching))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 20),
+                        child: Composer(
+                          key: ValueKey((section, listId)),
+                          add: (title) async {
+                            if (section == Section.home) {
+                              await store.createTask(
+                                TaskFields(
+                                  title.value,
+                                  planned: calendarDay(
+                                    local(widget.clock().toUtc()),
+                                  ),
+                                ),
+                              );
+                            } else if (listId == null) {
+                              await store.add(title);
+                            } else {
+                              await store.createTask(
+                                TaskFields(title.value),
+                                listId: listId,
+                              );
+                            }
+                          },
+                          onSaved: () {
+                            if (tasks) {
                               setState(() {
                                 selection = null;
                                 order = TaskOrder.manual;
                               });
                               top();
-                            },
-                          ),
-                        if (archive && !overview)
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text('项目已归档', style: small),
-                              ),
-                              TextButton.icon(
-                                onPressed: () => manage(listId, '恢复列表'),
-                                icon: const Icon(Icons.restore),
-                                label: const Text('恢复列表'),
-                              ),
-                            ],
-                          ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                overview
-                                    ? '${projects.length} 个项目'
-                                    : tasks && query.isEmpty
-                                    ? '${board.nodes.values.where((n) => board.isActive(n) && (listId == null || n.listId == listId)).length} 个任务'
-                                    : '${rows.length} 个结果',
-                                style: small,
-                              ),
-                            ),
-                            if (tasks && listId == null && !searching)
-                              const Text('新增至收件箱  ·  ', style: small),
-                            Text(
-                              overview ? '本机存储' : _orders[order.index],
-                              style: small,
-                            ),
-                          ],
+                            }
+                          },
                         ),
-                        const Divider(height: 20, color: line),
-                        Expanded(
-                          child: overview
-                              ? _projects(projects)
-                              : rows.isEmpty
-                              ? _Empty(
-                                  text: query.isNotEmpty
-                                      ? '没有匹配的任务'
-                                      : listId == board.inbox.id
-                                      ? '收件箱还是空的'
-                                      : tasks
-                                      ? '还没有任务'
-                                      : '暂无记录',
-                                )
-                              : ListView.separated(
-                                  controller: scroll,
-                                  itemCount: rows.length,
-                                  separatorBuilder: (_, _) => const Divider(
-                                    color: line,
-                                    height: 5,
-                                    indent: 8,
-                                    endIndent: 8,
-                                  ),
-                                  itemBuilder: (_, index) {
-                                    final row = rows[index], n = row.node;
-                                    return TaskRow(
-                                      key: ValueKey(n.id),
-                                      row: row,
-                                      board: board,
-                                      selected: wide && current?.id == n.id,
-                                      showList: listId == null,
-                                      collapsed: collapsed.contains(n.id),
-                                      activate: () => select(n, wide),
-                                      perform: perform,
-                                      toggle: () => setState(() {
-                                        if (!collapsed.add(n.id)) {
-                                          collapsed.remove(n.id);
-                                        }
-                                      }),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
           ),
-          if (wide && current != null)
-            Container(
-              width: (width * .29).clamp(330, 430),
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: line)),
-                color: Color(0xfffafcfb),
-              ),
-              child: TaskDetail(
-                key: ValueKey(current.id),
-                openBlock: (e) => editBlock(existing: e),
-                node: current,
-                board: board,
-                perform: perform,
-                local: local,
-              ),
-            ),
         ],
       ),
     );
@@ -648,5 +780,91 @@ class _Empty extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+Widget _dragPreview(Widget child, int index, Animation<double> animation) {
+  const radius = BorderRadius.all(Radius.circular(14));
+  return AnimatedBuilder(
+    animation: animation,
+    child: ClipRRect(
+      borderRadius: radius,
+      child: Builder(
+        builder: (context) => Theme(
+          data: Theme.of(context).copyWith(
+            dividerTheme: const DividerThemeData(color: Colors.transparent),
+            hoverColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            splashFactory: NoSplash.splashFactory,
+          ),
+          child: child,
+        ),
+      ),
+    ),
+    builder: (context, content) {
+      final lift = Curves.easeOutCubic.transform(animation.value);
+      return Transform.scale(
+        scale: 1 + 0.008 * lift,
+        child: DecoratedBox(
+          key: const ValueKey('task-drag-preview'),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            color: const Color(0xfff4fcf9),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withValues(alpha: .14 * lift),
+                blurRadius: 20 * lift,
+                offset: Offset(0, 6 * lift),
+              ),
+              BoxShadow(
+                color: ink.withValues(alpha: .06 * lift),
+                blurRadius: 5 * lift,
+                offset: Offset(0, 2 * lift),
+              ),
+            ],
+          ),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: accent.withValues(alpha: .22 * lift)),
+            ),
+            child: content,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _TaskDragStart extends ReorderableDragStartListener {
+  const _TaskDragStart({required super.index, required super.child});
+
+  @override
+  DelayedMultiDragGestureRecognizer createRecognizer() =>
+      DelayedMultiDragGestureRecognizer(
+        delay: const Duration(milliseconds: 200),
+        debugOwner: this,
+      );
+}
+
+// Keep transient messages inside the work area even when panes change size.
+class _CenterPane extends StatelessWidget {
+  const _CenterPane({required this.messenger, required this.child});
+  final GlobalKey<ScaffoldMessengerState> messenger;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) {
+      final inset = math.max(12.0, (size.maxWidth - 400) / 2);
+      return SnackBarTheme(
+        data: Theme.of(context).snackBarTheme
+            .copyWith(insetPadding: EdgeInsets.fromLTRB(inset, 0, inset, 88)),
+        child: ScaffoldMessenger(
+          key: messenger,
+          child: Scaffold(body: child),
+        ),
+      );
+    },
   );
 }

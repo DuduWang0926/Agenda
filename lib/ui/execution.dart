@@ -43,7 +43,7 @@ extension _ExecutionUI on _WorkspaceState {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('快速添加到收件箱'),
+          title: const Text('快速添加到总任务'),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -90,8 +90,8 @@ extension _ExecutionUI on _WorkspaceState {
         desktopStatus |= 2;
         repaint();
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
+      notices.currentState
+        ?..removeCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             content: Text(sent ? text : '$text\n$desktopWarning'),
@@ -103,6 +103,14 @@ extension _ExecutionUI on _WorkspaceState {
     } finally {
       delivering = false;
     }
+  }
+
+  VoidCallback? alertTask(AlertItem item) {
+    if (!item.id.startsWith('plan:') && !item.id.startsWith('due:')) {
+      return null;
+    }
+    final task = board.nodes[item.id.substring(item.id.indexOf(':') + 1)];
+    return task == null ? null : () => perform(task, Command.expand);
   }
 
   Future<void> showAlerts() async {
@@ -131,6 +139,7 @@ extension _ExecutionUI on _WorkspaceState {
                   if (delivered.isEmpty) const Text('暂无新提醒', style: small),
                   for (final item in delivered.reversed)
                     ListTile(
+                      onTap: alertTask(item),
                       title: Text(item.title),
                       subtitle: Text(minuteLabel(local(item.time))),
                       trailing: PopupMenuButton<int>(
@@ -161,6 +170,7 @@ extension _ExecutionUI on _WorkspaceState {
                           .where((e) => e.time.isAfter(widget.clock()))
                           .take(12))
                     ListTile(
+                      onTap: alertTask(item),
                       title: Text(item.title),
                       subtitle: Text(minuteLabel(local(item.time))),
                     ),
