@@ -22,9 +22,53 @@ extension _StyleOptions on _WorkspaceState {
   void togglePack(bool enabled) {
     pack = enabled ? StylePack.load(widget.styleDirectory) : null;
     packError = enabled && pack == null;
+    photoAccents.clear();
+    loadPhotoAccent();
+    if (usePackIcon) unawaited(syncIcon());
     repaint();
     savePreferences();
   }
+
+  Future<void> syncIcon() async {
+    iconError = false;
+    final icon = usePackIcon ? pack?.icon : null;
+    try {
+      final ok = await _WorkspaceState.desktop.invokeMethod<bool>(
+        'appIcon',
+        icon ?? Uint8List(0),
+      );
+      if (ok == true) return;
+    } on MissingPluginException {
+      // Older Windows runner.
+    } on PlatformException {
+      // Keep the built-in icon when the platform cannot decode the file.
+    }
+    if (mounted && icon != null && usePackIcon && pack?.icon == icon) {
+      iconError = true;
+      repaint();
+    }
+  }
+
+  Widget iconSettings() => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    secondary: Icon(Icons.apps_rounded, color: pageAccent),
+    title: const Text('使用 Microsoft To Do 图标'),
+    subtitle: Text(
+      pack?.icon == null || iconError
+          ? '无法加载图标，请检查扩展中的 app.png 和程序版本'
+          : '同时更换窗口、任务栏、托盘和左上角图标',
+      style: context.small,
+    ),
+    value: usePackIcon && pack?.icon != null && !iconError,
+    onChanged: pack?.icon == null
+        ? null
+        : (enabled) {
+            usePackIcon = enabled;
+            unawaited(syncIcon());
+            repaint();
+            savePreferences();
+          },
+  );
 
   Widget packSettings() => SwitchListTile(
     contentPadding: EdgeInsets.zero,
@@ -36,7 +80,7 @@ extension _StyleOptions on _WorkspaceState {
           : packError
           ? '文件缺失或无效，请检查 ${widget.styleDirectory.path}'
           : '将 dlc 文件夹复制到 agenda.exe 同级目录后开启',
-      style: small,
+      style: context.small,
     ),
     value: pack != null,
     onChanged: togglePack,
@@ -45,8 +89,15 @@ extension _StyleOptions on _WorkspaceState {
     final light = _lights[id] ?? _classics[id];
     if (light != null) {
       return BoxDecoration(
-        color: Color(light.$2),
-        border: preview ? Border.all(color: Color(light.$3), width: 2) : null,
+        color: context.dark
+            ? Color.alphaBlend(
+                Color(light.$3).withValues(alpha: .12),
+                const Color(0xff10151b),
+              )
+            : Color(light.$2),
+        border: preview
+            ? Border.all(color: context.readable(Color(light.$3)), width: 2)
+            : null,
       );
     }
     final gradient = _gradients[id];
@@ -55,12 +106,17 @@ extension _StyleOptions on _WorkspaceState {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(gradient.$2), Color(gradient.$3)],
+          colors: [
+            for (final stop in [gradient.$2, gradient.$3])
+              context.dark
+                  ? Color.alphaBlend(const Color(0x9909111b), Color(stop))
+                  : Color(stop),
+          ],
         ),
       );
     }
     return BoxDecoration(
-      color: _blue,
+      color: context.dark ? const Color(0xff203856) : _blue,
       image: !_photos.containsKey(id)
           ? null
           : DecorationImage(
@@ -68,8 +124,10 @@ extension _StyleOptions on _WorkspaceState {
               fit: BoxFit.cover,
               colorFilter: preview
                   ? null
-                  : const ColorFilter.mode(
-                      Color(0x550a162a),
+                  : ColorFilter.mode(
+                      context.dark
+                          ? const Color(0x990a1220)
+                          : const Color(0x550a162a),
                       BlendMode.srcOver,
                     ),
               onError: (_, _) {},
@@ -78,7 +136,12 @@ extension _StyleOptions on _WorkspaceState {
   }
 }
 
-Widget _glass(Widget child, {bool calendar = false, bool full = false}) {
+Widget _glass(
+  BuildContext context,
+  Widget child, {
+  bool calendar = false,
+  bool full = false,
+}) {
   final corners = BorderRadius.circular(full ? 0 : 10);
   return ClipRRect(
     borderRadius: corners,
@@ -86,7 +149,11 @@ Widget _glass(Widget child, {bool calendar = false, bool full = false}) {
       filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
       child: Material(
         key: calendar ? const ValueKey('calendar-glass') : null,
-        color: full ? const Color(0xa6ebedef) : const Color(0xd9f4f5f6),
+        color: context.dark
+            ? (full ? const Color(0xca131a23) : const Color(0xe41e252e))
+            : full
+            ? const Color(0xa6ebedef)
+            : const Color(0xd9f4f5f6),
         child: child,
       ),
     ),
@@ -104,27 +171,65 @@ extension _Backgrounds on _WorkspaceState {
     return available(id) ? id! : baseTheme;
   }
 
-  Color get pageAccent {
-    final palette = _lights[backgroundId] ?? _classics[backgroundId];
+  bool get glassTheme =>
+      section == Section.calendar || section == Section.review;
+  bool get themedGlassText =>
+      glassTheme &&
+      (_photos.containsKey(backgroundId) ||
+          _gradients.containsKey(backgroundId));
+
+  void loadPhotoAccent() {
+    final source = pack;
+    final id = backgroundId;
+    if (source == null ||
+        !source.photos.containsKey(id) ||
+        photoAccents.containsKey(id)) {
+      return;
+    }
+    photoAccents[id] = fallbackAccent;
+    unawaited(
+      wallpaperAccent(source.photo(id, thumb: true)).then((color) {
+        if (!mounted || source != pack) return;
+        photoAccents[id] = color;
+        if (backgroundId == id) repaint();
+      }),
+    );
+  }
+
+  Color get pageAccent => context.readable(_lightAccent);
+  Color get _lightAccent {
+    final id = backgroundId;
+    if (_photos.containsKey(id)) return photoAccents[id] ?? fallbackAccent;
+    final gradient = _gradients[id];
+    if (gradient != null) {
+      // Darken the gradient hue for legibility on the light glass surface.
+      final hue = HSLColor.fromColor(Color(gradient.$2));
+      return hue.withLightness(math.min(.34, hue.lightness)).toColor();
+    }
+    final palette = _lights[id] ?? _classics[id];
     return palette == null ? accent : Color(palette.$3);
   }
 
   bool get hasBackground =>
-      section != Section.calendar &&
-      section != Section.review &&
+      !glassTheme &&
       (_photos.containsKey(backgroundId) ||
           _gradients.containsKey(backgroundId) ||
           backgroundId == 'blue');
   TextStyle get backgroundLabel => hasBackground
-      ? small.copyWith(
+      ? context.small.copyWith(
           color: Colors.white,
           shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
         )
-      : small;
+      : context.small;
   BoxDecoration workspaceDecoration() => _surface(backgroundId);
   Widget workspaceSurface(Widget content) {
-    if (section == Section.calendar || section == Section.review) {
-      return _glass(content, calendar: section == Section.calendar, full: true);
+    if (glassTheme) {
+      return _glass(
+        context,
+        content,
+        calendar: section == Section.calendar,
+        full: true,
+      );
     }
     return content;
   }
@@ -133,12 +238,36 @@ extension _Backgrounds on _WorkspaceState {
     final content = dashboard();
     if (section != Section.settings) return content;
     return _glass(
+      context,
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: content,
       ),
     );
   }
+
+  Widget appearanceSettings() => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.brightness_6_outlined),
+    title: const Text('外观模式'),
+    trailing: DropdownButtonHideUnderline(
+      child: DropdownButton<ThemeMode>(
+        key: const ValueKey('appearance'),
+        value: ref.watch(_appearance),
+        items: const [
+          DropdownMenuItem(value: ThemeMode.light, child: Text('浅色')),
+          DropdownMenuItem(value: ThemeMode.dark, child: Text('深色')),
+          DropdownMenuItem(value: ThemeMode.system, child: Text('跟随系统')),
+        ],
+        onChanged: (mode) {
+          if (mode == null) return;
+          ref.read(_appearance.notifier).select(mode);
+          unawaited(syncAppearance(mode));
+          savePreferences();
+        },
+      ),
+    ),
+  );
 
   Widget themeSettings() => ListTile(
     contentPadding: EdgeInsets.zero,
@@ -160,7 +289,7 @@ extension _Backgrounds on _WorkspaceState {
       builder: (ctx) => Dialog(
         alignment: Alignment.topRight,
         insetPadding: const EdgeInsets.fromLTRB(12, 62, 22, 16),
-        backgroundColor: Colors.white,
+        backgroundColor: ctx.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         constraints: const BoxConstraints(maxWidth: 336),
         child: SingleChildScrollView(
@@ -189,14 +318,17 @@ extension _Backgrounds on _WorkspaceState {
               ),
               const SizedBox(height: 8),
               if (global)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 12),
-                  child: Text('选择后统一应用到所有页面和列表，清除单页设置。', style: small),
+                  child: Text('选择后统一应用到所有页面和列表，清除单页设置。', style: context.small),
                 ),
               if (pack == null)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 10),
-                  child: Text('更多主题需安装并开启 MSToDo Style DLC', style: small),
+                  child: Text(
+                    '更多主题需安装并开启 MSToDo Style DLC',
+                    style: context.small,
+                  ),
                 ),
               GridView.count(
                 shrinkWrap: true,
@@ -220,7 +352,7 @@ extension _Backgrounds on _WorkspaceState {
                             border: Border.all(
                               width: 2,
                               color: selected == entry.key
-                                  ? const Color(0xff0067b8)
+                                  ? ctx.readable(const Color(0xff0067b8))
                                   : Colors.transparent,
                             ),
                           ),
@@ -236,8 +368,8 @@ extension _Backgrounds on _WorkspaceState {
                                           'Aa',
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            color: Color(
-                                              _classics[entry.key]!.$3,
+                                            color: ctx.readable(
+                                              Color(_classics[entry.key]!.$3),
                                             ),
                                           ),
                                         ),
@@ -251,19 +383,23 @@ extension _Backgrounds on _WorkspaceState {
                     ),
                   if (pack == null)
                     for (var i = 0; i < StylePack.count; i++)
-                      const Tooltip(
+                      Tooltip(
                         message: '需开启 MSToDo Style DLC',
                         child: Center(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Color(0xffedf0f3),
+                              color: ctx.dark
+                                  ? ctx.canvas
+                                  : const Color(0xffedf0f3),
                               borderRadius: BorderRadius.all(
                                 Radius.circular(4),
                               ),
                             ),
                             child: SizedBox.square(
                               dimension: 44,
-                              child: Center(child: Text('DLC', style: small)),
+                              child: Center(
+                                child: Text('DLC', style: context.small),
+                              ),
                             ),
                           ),
                         ),
@@ -293,6 +429,7 @@ extension _Backgrounds on _WorkspaceState {
     } else {
       backgrounds[key] = result;
     }
+    loadPhotoAccent();
     repaint();
     savePreferences();
   }

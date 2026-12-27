@@ -135,7 +135,7 @@ Future<(String, String?)?> destination(
                     },
                   ),
                 ),
-                const Text('自身和后代不能作为目标。子任务将保留原有层级和内容。', style: small),
+                Text('自身和后代不能作为目标。子任务将保留原有层级和内容。', style: context.small),
               ],
             ),
           ),
@@ -281,13 +281,16 @@ Future<void> showHistory(
         height: 410,
         child: ListView.separated(
           itemCount: history.length,
-          separatorBuilder: (_, _) => const Divider(color: line, height: 22),
+          separatorBuilder: (_, _) => Divider(color: context.line, height: 22),
           itemBuilder: (_, i) {
             final h = history[i];
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${at(h.time)}   ·   第 ${h.version} 版', style: small),
+                Text(
+                  '${at(h.time)}   ·   第 ${h.version} 版',
+                  style: context.small,
+                ),
                 const SizedBox(height: 6),
                 if (h.version == 1)
                   SelectableText('创建任务  ${h.after['title']}')

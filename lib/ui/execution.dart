@@ -136,14 +136,14 @@ extension _ExecutionUI on _WorkspaceState {
                   if (desktopWarning.isNotEmpty)
                     Text(
                       desktopWarning,
-                      style: const TextStyle(color: warning),
+                      style: TextStyle(color: context.warning),
                     ),
                   if (lastShown != null)
                     Text(
                       'Windows 最近显示 · ${minuteLabel(local(lastShown!))}',
-                      style: small,
+                      style: context.small,
                     ),
-                  if (delivered.isEmpty) const Text('暂无新提醒', style: small),
+                  if (delivered.isEmpty) Text('暂无新提醒', style: context.small),
                   for (final item in delivered.reversed)
                     ListTile(
                       onTap: alertTask(item),
@@ -171,7 +171,7 @@ extension _ExecutionUI on _WorkspaceState {
                       ),
                     ),
                   const Divider(),
-                  const Text('接下来', style: small),
+                  Text('接下来', style: context.small),
                   for (final item
                       in pending
                           .where((e) => e.time.isAfter(widget.clock()))
@@ -199,16 +199,20 @@ extension _ExecutionUI on _WorkspaceState {
   Widget routineSettings() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
+      Text(
         '专注容量、快捷键和提醒',
-        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: ink),
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 17,
+          color: context.ink,
+        ),
       ),
       Text(
         '每日 ${durationText(board.routine.capacity)} · ${board.routine.key.isEmpty ? "快捷键关闭" : board.routine.key} · 提醒${board.routine.enabled ? "已开启" : "已关闭"}',
-        style: small,
+        style: context.small,
       ),
       if (desktopWarning.isNotEmpty)
-        Text(desktopWarning, style: const TextStyle(color: warning)),
+        Text(desktopWarning, style: TextStyle(color: context.warning)),
       OutlinedButton.icon(
         onPressed: configureRoutine,
         icon: const Icon(Icons.tune),
@@ -254,9 +258,9 @@ extension _ExecutionUI on _WorkspaceState {
                   children: [
                     field('每日专注容量（分钟）', capacity, (v) => capacity = v),
                     field('全局快捷键（留空关闭）', key, (v) => key = v.trim()),
-                    const Text(
+                    Text(
                       'Ctrl+Alt、Ctrl+Shift 或 Alt+Shift 加字母或数字，例如 Ctrl+Alt+T',
-                      style: small,
+                      style: context.small,
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -264,9 +268,9 @@ extension _ExecutionUI on _WorkspaceState {
                       value: enabled,
                       onChanged: (v) => refresh(() => enabled = v),
                     ),
-                    const Text(
+                    Text(
                       '开启后关闭窗口会驻留托盘，右键托盘图标可退出。完全退出或电脑休眠时不会发送。请允许 Windows 通知。',
-                      style: small,
+                      style: context.small,
                     ),
                     field('纯日期默认时间 HH:mm', clock, (v) => clock = v.trim()),
                     field('提前分钟数', advance, (v) => advance = v),
@@ -287,9 +291,9 @@ extension _ExecutionUI on _WorkspaceState {
                           ),
                       ],
                     ),
-                    const Text('任务详情、已保存日程和倒数日（长按）可单独设置。', style: small),
+                    Text('任务详情、已保存日程和倒数日（长按）可单独设置。', style: context.small),
                     if (error != null)
-                      Text(error!, style: const TextStyle(color: warning)),
+                      Text(error!, style: TextStyle(color: context.warning)),
                   ],
                 ),
               ),
@@ -339,7 +343,7 @@ extension _ExecutionUI on _WorkspaceState {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('需在执行设置中启用对应提醒。', style: small),
+                Text('需在执行设置中启用对应提醒。', style: context.small),
                 for (final type in kinds)
                   DropdownButtonFormField<int>(
                     initialValue: values['${type.name}:$id'] ?? -2,
@@ -489,7 +493,7 @@ extension _ExecutionUI on _WorkspaceState {
                     onChanged: (v) => minutes = v,
                   ),
                   if (error != null)
-                    Text(error!, style: const TextStyle(color: warning)),
+                    Text(error!, style: TextStyle(color: context.warning)),
                   for (final e in board.efforts.where((e) => e.task == n.id))
                     ListTile(
                       title: Text(

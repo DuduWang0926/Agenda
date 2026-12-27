@@ -31,13 +31,40 @@ std::wstring Wide(const std::string& text) {
 }
 }
 
+bool FlutterWindow::SetAppIcon(const std::vector<uint8_t>& png) {
+  auto load = [&](int size) -> HICON {
+    if (png.empty()) return nullptr;
+    return CreateIconFromResourceEx(const_cast<BYTE*>(png.data()),
+        static_cast<DWORD>(png.size()), TRUE, 0x00030000, size, size, 0);
+  };
+  HICON large = load(GetSystemMetrics(SM_CXICON));
+  HICON smallIcon = load(GetSystemMetrics(SM_CXSMICON));
+  if (!large || !smallIcon) {
+    if (large) DestroyIcon(large);
+    if (smallIcon) DestroyIcon(smallIcon);
+    large = smallIcon = nullptr;
+  }
+  SendMessageW(GetHandle(), WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(large));
+  SendMessageW(GetHandle(), WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
+  if (installed_) {
+    tray_.uFlags = NIF_ICON;
+    tray_.hIcon = smallIcon ? smallIcon : LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+    Shell_NotifyIconW(NIM_MODIFY, &tray_);
+  }
+  if (large_icon_) DestroyIcon(large_icon_);
+  if (small_icon_) DestroyIcon(small_icon_);
+  large_icon_ = large;
+  small_icon_ = smallIcon;
+  return png.empty() || large != nullptr;
+}
+
 bool FlutterWindow::InstallTray() {
   tray_.cbSize = sizeof(tray_);
   tray_.hWnd = GetHandle();
   tray_.uID = 1;
   tray_.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
   tray_.uCallbackMessage = kTrayMessage;
-  tray_.hIcon = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+  tray_.hIcon = small_icon_ ? small_icon_ : LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
   wcscpy_s(tray_.szTip, L"Agenda");
   installed_ = Shell_NotifyIconW(NIM_ADD, &tray_) != FALSE;
   return installed_;
@@ -78,6 +105,11 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "agenda/desktop",
       &flutter::StandardMethodCodec::GetInstance());
   desktop_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "appIcon") {
+      const auto* png = std::get_if<std::vector<uint8_t>>(call.arguments());
+      result->Success(Value(png && SetAppIcon(*png)));
+      return;
+    }
     if (call.method_name() == "completed") {
       std::wstring path(32768, L'\0');
       const auto length = GetModuleFileNameW(nullptr, path.data(),
@@ -96,6 +128,11 @@ bool FlutterWindow::OnCreate() {
     }
     const auto* arg = std::get_if<std::string>(call.arguments());
     if (!arg) { result->NotImplemented(); return; }
+    if (call.method_name() == "appearance") {
+      SetAppearance(*arg == "dark" ? 1 : *arg == "light" ? 0 : -1);
+      result->Success();
+      return;
+    }
     if (call.method_name() == "configure") {
       reminders_ = !arg->empty() && arg->front() == '1';
       if (reminders_ && !installed_) InstallTray();
@@ -143,6 +180,9 @@ bool FlutterWindow::OnCreate() {
 void FlutterWindow::OnDestroy() {
   if (installed_) Shell_NotifyIconW(NIM_DELETE, &tray_);
   installed_ = false;
+  if (large_icon_) DestroyIcon(large_icon_);
+  if (small_icon_) DestroyIcon(small_icon_);
+  large_icon_ = small_icon_ = nullptr;
   desktop_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

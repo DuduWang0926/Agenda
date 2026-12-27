@@ -52,7 +52,7 @@ extension _Actions on _WorkspaceState {
             children: [
               Icon(
                 undo == null ? Icons.info_outline : Icons.check_circle_outline,
-                color: accent,
+                color: pageAccent,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -166,7 +166,9 @@ extension _Actions on _WorkspaceState {
                 elevation: 16,
                 child: ScaffoldMessenger(
                   child: Scaffold(
-                    backgroundColor: const Color(0xfff7f8f8),
+                    backgroundColor: ctx.dark
+                        ? ctx.canvas
+                        : const Color(0xfff7f8f8),
                     body: SafeArea(
                       child: Consumer(
                         builder: (context, ref, _) {

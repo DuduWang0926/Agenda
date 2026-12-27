@@ -1,7 +1,7 @@
 name: agenda
 description: Agenda 本地任务与日程管理
 publish_to: none
-version: 0.6.1+7
+version: 0.6.2+8
 
 environment:
   sdk: ^3.14.4

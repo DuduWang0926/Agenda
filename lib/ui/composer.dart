@@ -87,21 +87,21 @@ class _ComposerState extends State<Composer> {
                 onChanged: (_) {
                   if (failed) setState(() => failed = false);
                 },
-                style: const TextStyle(fontSize: 15, color: ink),
+                style: TextStyle(fontSize: 15, color: context.ink),
                 decoration: InputDecoration(
                   hintText: '添加任务',
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (due != null && MediaQuery.sizeOf(context).width > 550)
-                        Text(due!, style: small),
+                        Text(due!, style: context.small),
                       IconButton(
                         tooltip: due ?? '设置截止日期',
                         onPressed: busy ? null : pickDue,
                         icon: Icon(
                           Icons.calendar_today_outlined,
                           size: 18,
-                          color: due != null ? accent : muted,
+                          color: due != null ? accent : context.muted,
                         ),
                       ),
                       if (due != null)
@@ -115,11 +115,11 @@ class _ComposerState extends State<Composer> {
                     ],
                   ),
                   filled: true,
-                  fillColor: Colors.white,
-                  hintStyle: const TextStyle(color: muted, fontSize: 14),
+                  fillColor: context.panel,
+                  hintStyle: TextStyle(color: context.muted, fontSize: 14),
                   prefixIcon: Icon(Icons.add, size: 24, color: accent),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: line),
+                    borderSide: BorderSide(color: context.line),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -168,11 +168,11 @@ class _ComposerState extends State<Composer> {
           ],
         ),
         if (failed)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(
               '保存失败，标题已保留。请检查本地存储后重试。',
-              style: TextStyle(color: Color(0xffad3a2e)),
+              style: TextStyle(color: context.warning),
             ),
           ),
       ],

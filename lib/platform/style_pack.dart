@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 typedef StyleColors = (String, int, int);
 
@@ -9,6 +10,27 @@ class StylePack {
   final lights = <String, StyleColors>{};
   final gradients = <String, StyleColors>{};
   final photos = <String, String>{};
+  // Optional so older packs still supply themes and sound.
+  late final Uint8List? icon = _readIcon();
+  Uint8List? _readIcon() {
+    try {
+      final file = File('${directory.path}/app.png');
+      if (file.lengthSync() > 1024 * 1024) return null;
+      final bytes = file.readAsBytesSync();
+      if (bytes.length < 33 ||
+          bytes.buffer.asByteData().getUint64(0) != 0x89504e470d0a1a0a) {
+        return null;
+      }
+      final header = bytes.buffer.asByteData();
+      if (header.getUint32(16) != 256 || header.getUint32(20) != 256) {
+        return null;
+      }
+      return bytes;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   static const count = 24;
   static Directory get location => Directory(
     '${File(Platform.resolvedExecutable).parent.path}/dlc/MSToDoStyle',

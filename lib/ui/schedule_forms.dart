@@ -461,7 +461,7 @@ class _BlockFormState extends State<_BlockForm> {
                 ],
               ),
               if (error != null)
-                Text(error!, style: const TextStyle(color: warning)),
+                Text(error!, style: TextStyle(color: context.warning)),
             ],
           ),
         ),
@@ -470,7 +470,7 @@ class _BlockFormState extends State<_BlockForm> {
         if (old != null)
           TextButton(
             onPressed: busy ? null : () => submit(remove: true),
-            child: const Text('删除日程', style: TextStyle(color: warning)),
+            child: Text('删除日程', style: TextStyle(color: context.warning)),
           ),
         TextButton(
           onPressed: busy ? null : () => Navigator.pop(context),

@@ -98,6 +98,14 @@ class TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final n = row.node, f = n.fields, p = board.progress(n.id);
+    final done = n.stage == Stage.done;
+    final taskAccent = done
+        ? Color.lerp(
+            accent,
+            context.dark ? const Color(0xffa0b2c6) : const Color(0xff697783),
+            .88,
+          )!
+        : accent;
     final warnings = f.conflicts(board.nodes[n.parentId]?.fields);
     final subtitle = [
       if (board.waiting(n.id).isNotEmpty)
@@ -124,7 +132,7 @@ class TaskRow extends StatelessWidget {
               Icon(
                 c.icon,
                 size: 17,
-                color: c == Command.delete ? warning : muted,
+                color: c == Command.delete ? context.warning : context.muted,
               ),
               const SizedBox(width: 12),
               Text(c == Command.star && f.important ? '取消重要' : c.label),
@@ -151,7 +159,13 @@ class TaskRow extends StatelessWidget {
         },
         child: Material(
           color: selected
-              ? Color.alphaBlend(accent.withValues(alpha: .14), Colors.white)
+              ? Color.alphaBlend(accent.withValues(alpha: .14), context.panel)
+              : done
+              ? context.dark
+                    ? const Color(0xeb232a33)
+                    : const Color(0xe0ffffff)
+              : context.dark
+              ? const Color(0xfa272e37)
               : const Color(0xf2ffffff),
           elevation: 0.6,
           shadowColor: const Color(0x55202020),
@@ -159,7 +173,9 @@ class TaskRow extends StatelessWidget {
           borderRadius: taskCorners,
           child: InkWell(
             onTap: activate,
-            hoverColor: const Color(0xfff5f7fc),
+            hoverColor: context.dark
+                ? const Color(0xff37414f)
+                : const Color(0xfff5f7fc),
             borderRadius: taskCorners,
             child: Container(
               constraints: const BoxConstraints(minHeight: 52),
@@ -187,7 +203,8 @@ class TaskRow extends StatelessWidget {
                     Tooltip(
                       message: n.stage == Stage.done ? '撤销完成' : '标记完成',
                       child: Checkbox(
-                        value: n.stage == Stage.done,
+                        value: done,
+                        activeColor: taskAccent,
                         shape: const CircleBorder(),
                         side: BorderSide(color: accent, width: 1.5),
                         visualDensity: VisualDensity.compact,
@@ -205,7 +222,7 @@ class TaskRow extends StatelessWidget {
                           ? Icons.delete_outline
                           : Icons.inventory_2_outlined,
                       size: 18,
-                      color: muted,
+                      color: context.muted,
                     ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -220,7 +237,9 @@ class TaskRow extends StatelessWidget {
                             fontWeight: selected
                                 ? FontWeight.bold
                                 : FontWeight.w500,
-                            color: n.stage == Stage.done ? muted : ink,
+                            color: n.stage == Stage.done
+                                ? context.muted
+                                : context.ink,
                             decoration: n.stage == Stage.done
                                 ? TextDecoration.lineThrough
                                 : null,
@@ -233,7 +252,7 @@ class TaskRow extends StatelessWidget {
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: small.copyWith(height: 1.35),
+                            style: context.small.copyWith(height: 1.35),
                           ),
                       ],
                     ),
@@ -241,10 +260,10 @@ class TaskRow extends StatelessWidget {
                   if (warnings.isNotEmpty)
                     Tooltip(
                       message: warnings.join('\n'),
-                      child: const Icon(
+                      child: Icon(
                         Icons.warning_amber_rounded,
                         size: 18,
-                        color: warning,
+                        color: context.warning,
                       ),
                     ),
                   if (board.isActive(n) || f.important)
@@ -258,7 +277,7 @@ class TaskRow extends StatelessWidget {
                             ? Icons.star_rounded
                             : Icons.star_border_rounded,
                         size: 23,
-                        color: f.important ? accent : muted,
+                        color: f.important ? taskAccent : context.muted,
                       ),
                     ),
                   if (p != null)
@@ -267,7 +286,7 @@ class TaskRow extends StatelessWidget {
                       child: Text(
                         progressLabel(p),
                         style: TextStyle(
-                          color: accent,
+                          color: taskAccent,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -336,18 +355,23 @@ class TaskDetail extends StatelessWidget {
     }
   }
 
-  Widget attribute(String title, String value, [Widget? control]) => Padding(
+  Widget attribute(
+    BuildContext context,
+    String title,
+    String value, [
+    Widget? control,
+  ]) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 76, child: Text(title, style: small)),
+        SizedBox(width: 76, child: Text(title, style: context.small)),
         Expanded(
           child:
               control ??
               SelectableText(
                 value,
-                style: const TextStyle(fontSize: 13, color: ink),
+                style: TextStyle(fontSize: 13, color: context.ink),
               ),
         ),
       ],
@@ -418,10 +442,10 @@ class TaskDetail extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: ink),
+              style: TextStyle(fontSize: 13, color: context.ink),
             ),
           ),
-          const Icon(Icons.expand_more, size: 16, color: muted),
+          Icon(Icons.expand_more, size: 16, color: context.muted),
         ],
       ),
     );
@@ -433,6 +457,7 @@ class TaskDetail extends StatelessWidget {
           ? '未设置'
           : dueLabel(f);
       return attribute(
+        context,
         plan ? '计划日期' : '截止日期',
         label,
         !active
@@ -494,18 +519,18 @@ class TaskDetail extends StatelessWidget {
       );
     }
 
-    const heading = TextStyle(
+    final heading = TextStyle(
       fontSize: 21,
-      color: ink,
+      color: context.ink,
       fontWeight: FontWeight.bold,
     );
     Widget group(List<Widget> items) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: context.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: line),
+          side: BorderSide(color: context.line),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -522,7 +547,7 @@ class TaskDetail extends StatelessWidget {
       return IconButton(
         tooltip: done ? '撤销完成' : '标记完成',
         icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked),
-        color: done ? accent : muted,
+        color: done ? Theme.of(context).colorScheme.primary : context.muted,
         onPressed: done || board.isActive(task)
             ? () => perform(task, done ? Command.undo : Command.complete)
             : null,
@@ -536,12 +561,12 @@ class TaskDetail extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 10, 8),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '任务详情',
                   style: TextStyle(
                     fontSize: 16,
-                    color: ink,
+                    color: context.ink,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -558,7 +583,7 @@ class TaskDetail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 group([
-                  SelectableText(board.path(node.id), style: small),
+                  SelectableText(board.path(node.id), style: context.small),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -587,7 +612,9 @@ class TaskDetail extends StatelessWidget {
                             : null,
                         icon: Icon(
                           f.important ? Icons.star : Icons.star_border,
-                          color: f.important ? accent : muted,
+                          color: f.important
+                              ? Theme.of(context).colorScheme.primary
+                              : context.muted,
                         ),
                       ),
                     ],
@@ -603,9 +630,9 @@ class TaskDetail extends StatelessWidget {
                                 ? _InlineText(
                                     key: ValueKey(('rename', child.id)),
                                     value: child.fields.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
-                                      color: ink,
+                                      color: context.ink,
                                     ),
                                     save: (text) async {
                                       if (text.isNotEmpty) {
@@ -618,9 +645,9 @@ class TaskDetail extends StatelessWidget {
                                   )
                                 : Text(
                                     child.fields.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       decoration: TextDecoration.lineThrough,
-                                      color: muted,
+                                      color: context.muted,
                                     ),
                                   ),
                           ),
@@ -640,15 +667,18 @@ class TaskDetail extends StatelessWidget {
                   if (board.waiting(node.id).isNotEmpty)
                     Text(
                       '等待中 · ${board.waiting(node.id).map((id) => board.nodes[id]!.fields.title).join("、")}',
-                      style: const TextStyle(color: warning),
+                      style: TextStyle(color: context.warning),
                     ),
                   if (progress != null) ...[
-                    Text('子任务进度  ${progressLabel(progress)}', style: small),
+                    Text(
+                      '子任务进度  ${progressLabel(progress)}',
+                      style: context.small,
+                    ),
                     const SizedBox(height: 6),
                     LinearProgressIndicator(
                       value: progress.$1 / progress.$2,
-                      color: accent,
-                      backgroundColor: line,
+                      color: Theme.of(context).colorScheme.primary,
+                      backgroundColor: context.line,
                     ),
                   ],
                 ]),
@@ -657,15 +687,17 @@ class TaskDetail extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.wb_sunny_outlined,
-                        color: accent,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                       title: Text(
                         f.planned == calendarDay(today)
                             ? '从“我的一天”移除'
                             : '添加到“我的一天”',
-                        style: const TextStyle(color: accent),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       onTap: () => perform(
                         node,
@@ -681,7 +713,10 @@ class TaskDetail extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         button(Command.work),
-                        Text('实际 ${board.actual(node.id)} 分钟', style: small),
+                        Text(
+                          '实际 ${board.actual(node.id)} 分钟',
+                          style: context.small,
+                        ),
                       ],
                     ),
                   if (active)
@@ -712,6 +747,7 @@ class TaskDetail extends StatelessWidget {
                 ]),
                 group([
                   attribute(
+                    context,
                     '状态',
                     ['未完成', '已完成', '未完成存档', '回收站'][node.stage.index],
                     active || node.stage == Stage.done
@@ -734,12 +770,13 @@ class TaskDetail extends StatelessWidget {
                         : null,
                   ),
                   if (node.stateUs != null)
-                    attribute('状态时间', when(node.stateUs!)),
+                    attribute(context, '状态时间', when(node.stateUs!)),
                   dateField(true),
                   dateField(false),
                   for (final text in warnings)
-                    Text('⚠ $text', style: const TextStyle(color: warning)),
+                    Text('⚠ $text', style: TextStyle(color: context.warning)),
                   attribute(
+                    context,
                     '优先级',
                     priorityNames[f.priority],
                     active
@@ -749,6 +786,7 @@ class TaskDetail extends StatelessWidget {
                         : null,
                   ),
                   attribute(
+                    context,
                     '重要',
                     f.important ? '是' : '否',
                     active
@@ -760,6 +798,7 @@ class TaskDetail extends StatelessWidget {
                         : null,
                   ),
                   attribute(
+                    context,
                     '预计耗时',
                     f.minutes == null ? '未设置' : '${f.minutes} 分钟',
                     active
@@ -770,10 +809,10 @@ class TaskDetail extends StatelessWidget {
                           )
                         : null,
                   ),
-                  if (f.tags.isNotEmpty) attribute('标签', f.tags),
+                  if (f.tags.isNotEmpty) attribute(context, '标签', f.tags),
                   if (f.notes.isNotEmpty) ...[
-                    const Divider(color: line, height: 24),
-                    const Text('备注', style: small),
+                    Divider(color: context.line, height: 24),
+                    Text('备注', style: context.small),
                     const SizedBox(height: 6),
                     MarkdownBody(
                       data: f.notes,
@@ -791,7 +830,7 @@ class TaskDetail extends StatelessWidget {
                     ),
                 ]),
                 group([
-                  attribute('创建时间', when(node.createdUs)),
+                  attribute(context, '创建时间', when(node.createdUs)),
                   Wrap(
                     children: [
                       if (active) ...[
@@ -887,7 +926,7 @@ class _ChildInputState extends State<_ChildInput> {
       textInputAction: TextInputAction.done,
       onEditingComplete: () {},
       onSubmitted: (_) => submit(),
-      style: const TextStyle(fontSize: 14, color: ink),
+      style: TextStyle(fontSize: 14, color: context.ink),
       decoration: InputDecoration(
         hintText: '添加子任务',
         errorText: failed ? '保存失败，请重试' : null,
@@ -972,15 +1011,15 @@ class _InlineTextState extends State<_InlineText> {
       keyboardType: minutes ? TextInputType.number : TextInputType.text,
       maxLines: minutes ? 1 : null,
       textInputAction: TextInputAction.done,
-      style: widget.style ?? const TextStyle(fontSize: 13, color: ink),
+      style: widget.style ?? TextStyle(fontSize: 13, color: context.ink),
       decoration: InputDecoration(
         isCollapsed: true,
         hintText: minutes ? '未设置' : '任务标题',
         suffixText: minutes ? ' 分钟' : null,
         border: InputBorder.none,
         enabledBorder: InputBorder.none,
-        focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: accent),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
         ),
       ),
     );

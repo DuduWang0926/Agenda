@@ -4,14 +4,18 @@ extension _BackupPanel on _WorkspaceState {
   Widget backupPanel() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
+      Text(
         '本地备份与恢复',
-        style: TextStyle(color: ink, fontWeight: FontWeight.bold, fontSize: 17),
+        style: TextStyle(
+          color: context.ink,
+          fontWeight: FontWeight.bold,
+          fontSize: 17,
+        ),
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         '备份包含全部列表、任务、日历、日程、重复例外、订阅地址与缓存、依赖、工时、提醒、倒数日、设置与变更记录。文件未加密，请妥善保存。恢复将替换现有资料，保留本机设备标识。',
-        style: small,
+        style: context.small,
       ),
       const SizedBox(height: 12),
       Wrap(

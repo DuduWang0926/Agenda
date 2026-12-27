@@ -49,74 +49,78 @@ class _SettingsState extends State<_DaySettingsForm> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    children: [
-      widget.themeControl,
-      widget.soundControl,
-      const Divider(height: 24, color: line),
-      const Text('临近窗口从明天算起，包含最后一天。设为 0 可关闭对应提示。', style: small),
-      const SizedBox(height: 20),
-      TextFormField(
-        initialValue: start,
-        decoration: const InputDecoration(labelText: '临近开始（天）'),
-        onChanged: (v) => start = v,
-      ),
-      const SizedBox(height: 20),
-      TextFormField(
-        initialValue: end,
-        decoration: const InputDecoration(labelText: '临近截止（天）'),
-        onChanged: (v) => end = v,
-      ),
-      const SizedBox(height: 20),
-      DropdownButtonFormField<int>(
-        initialValue: week,
-        decoration: const InputDecoration(labelText: '每周起点'),
-        items: [
-          for (var i = 1; i <= 7; i++)
-            DropdownMenuItem(value: i, child: Text('周${"一二三四五六日"[i - 1]}')),
-        ],
-        onChanged: (v) => week = v!,
-      ),
-      const SizedBox(height: 20),
-      TextFormField(
-        initialValue: zone,
-        decoration: const InputDecoration(
-          labelText: '显示时区',
-          helperText: '留空跟随本机，或输入 Asia/Shanghai、UTC 等地区名',
-          helperMaxLines: 2,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.themeControl,
+        widget.soundControl,
+        Divider(height: 24, color: context.line),
+        Text('临近窗口从明天算起，包含最后一天。设为 0 可关闭对应提示。', style: context.small),
+        const SizedBox(height: 20),
+        TextFormField(
+          initialValue: start,
+          decoration: const InputDecoration(labelText: '临近开始（天）'),
+          onChanged: (v) => start = v,
         ),
-        onChanged: (v) => zone = v,
-      ),
-      const SizedBox(height: 20),
-      DropdownButtonFormField<int>(
-        initialValue: scale,
-        decoration: const InputDecoration(labelText: '外观 · 文字比例'),
-        items: [
-          for (final s in [90, 100, 110, 120])
-            DropdownMenuItem(value: s, child: Text('$s%')),
-        ],
-        onChanged: (v) => scale = v!,
-      ),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('日历显示任务截止标记'),
-        value: due,
-        onChanged: (v) => setState(() => due = v),
-      ),
-      if (error != null) Text(error!, style: const TextStyle(color: warning)),
-      const SizedBox(height: 20),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: FilledButton(
-          onPressed: busy ? null : submit,
-          child: const Text('保存设置'),
+        const SizedBox(height: 20),
+        TextFormField(
+          initialValue: end,
+          decoration: const InputDecoration(labelText: '临近截止（天）'),
+          onChanged: (v) => end = v,
         ),
-      ),
-      const Divider(height: 36),
-      widget.backups,
-      const SizedBox(height: 32),
-    ],
+        const SizedBox(height: 20),
+        DropdownButtonFormField<int>(
+          initialValue: week,
+          decoration: const InputDecoration(labelText: '每周起点'),
+          items: [
+            for (var i = 1; i <= 7; i++)
+              DropdownMenuItem(value: i, child: Text('周${"一二三四五六日"[i - 1]}')),
+          ],
+          onChanged: (v) => week = v!,
+        ),
+        const SizedBox(height: 20),
+        TextFormField(
+          initialValue: zone,
+          decoration: const InputDecoration(
+            labelText: '显示时区',
+            helperText: '留空跟随本机，或输入 Asia/Shanghai、UTC 等地区名',
+            helperMaxLines: 2,
+          ),
+          onChanged: (v) => zone = v,
+        ),
+        const SizedBox(height: 20),
+        DropdownButtonFormField<int>(
+          initialValue: scale,
+          decoration: const InputDecoration(labelText: '外观 · 文字比例'),
+          items: [
+            for (final s in [90, 100, 110, 120])
+              DropdownMenuItem(value: s, child: Text('$s%')),
+          ],
+          onChanged: (v) => scale = v!,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('日历显示任务截止标记'),
+          value: due,
+          onChanged: (v) => setState(() => due = v),
+        ),
+        if (error != null)
+          Text(error!, style: TextStyle(color: context.warning)),
+        const SizedBox(height: 20),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+            onPressed: busy ? null : submit,
+            child: const Text('保存设置'),
+          ),
+        ),
+        const Divider(height: 36),
+        widget.backups,
+        const SizedBox(height: 32),
+      ],
+    ),
   );
 }
 
@@ -302,7 +306,7 @@ class _CountdownState extends State<_CountdownDialog> {
                 ],
               ),
               if (error != null)
-                Text(error!, style: const TextStyle(color: warning)),
+                Text(error!, style: TextStyle(color: context.warning)),
             ],
           ),
         ),

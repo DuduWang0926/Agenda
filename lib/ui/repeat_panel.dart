@@ -74,7 +74,7 @@ extension _RepeatPanel on _WorkspaceState {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('首期 $start · 沿用本次时间及截止偏移', style: small),
+                    Text('首期 $start · 沿用本次时间及截止偏移', style: context.small),
                     Wrap(
                       spacing: 8,
                       children: [
@@ -131,9 +131,9 @@ extension _RepeatPanel on _WorkspaceState {
                     ],
                     input('总次数（含首期）', (v) => count = v, value: count),
                     input('结束日期 YYYY-MM-DD', (v) => until = v, value: until),
-                    const Text('结束条件选填一项，留空持续重复。', style: small),
+                    Text('结束条件选填一项，留空持续重复。', style: context.small),
                     if (error != null)
-                      Text(error!, style: const TextStyle(color: warning)),
+                      Text(error!, style: TextStyle(color: context.warning)),
                   ],
                 ),
               ),
@@ -197,9 +197,12 @@ extension _RepeatPanel on _WorkspaceState {
               onPressed: () => Navigator.pop(ctx, op),
               child: Text(op),
             ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(20),
-            child: Text('暂停或结束从明天起生效，保留历史。恢复时会补齐暂停期间的期次。', style: small),
+            child: Text(
+              '暂停或结束从明天起生效，保留历史。恢复时会补齐暂停期间的期次。',
+              style: context.small,
+            ),
           ),
         ],
       ),
@@ -326,7 +329,7 @@ extension _RepeatPanel on _WorkspaceState {
                     if (p != null) ...[
                       Text('${p.items.length} 项可导入 · ${p.errors.length} 项失败'),
                       for (final e in p.errors)
-                        Text(e, style: const TextStyle(color: warning)),
+                        Text(e, style: TextStyle(color: context.warning)),
                       for (final s in p.items)
                         Builder(
                           builder: (_) {
@@ -391,7 +394,7 @@ extension _RepeatPanel on _WorkspaceState {
                         ),
                       ),
                     const Divider(),
-                    const Text('本地系列', style: small),
+                    Text('本地系列', style: context.small),
                     for (final s in board.series.where(
                       (s) => !s.feed && s.rule.count != 1,
                     ))
@@ -411,7 +414,7 @@ extension _RepeatPanel on _WorkspaceState {
                       ),
                     if (busy) const LinearProgressIndicator(),
                     if (error != null)
-                      Text(error!, style: const TextStyle(color: warning)),
+                      Text(error!, style: TextStyle(color: context.warning)),
                   ],
                 ),
               ),

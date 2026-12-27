@@ -47,10 +47,10 @@ class _ReviewState extends State<_ReviewPanel> {
     padding: const EdgeInsets.only(top: 22, bottom: 10),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontWeight: FontWeight.bold,
         fontSize: 16,
-        color: ink,
+        color: context.ink,
       ),
     ),
   );
@@ -94,6 +94,11 @@ class _ReviewState extends State<_ReviewPanel> {
           label: const Text('排到下周'),
         ),
       );
+      final accent = Theme.of(context).colorScheme.primary;
+      final mint = Color.alphaBlend(
+        accent.withValues(alpha: .12),
+        context.panel,
+      );
       final metrics = {
         '已完成': '${r.completed.length} 项',
         '未完成': '${r.open.length} 项',
@@ -114,6 +119,11 @@ class _ReviewState extends State<_ReviewPanel> {
                 ChoiceChip(
                   label: Text(week ? '周回顾' : '日回顾'),
                   selected: week == weekly,
+                  selectedColor: mint,
+                  checkmarkColor: accent,
+                  labelStyle: TextStyle(
+                    color: week == weekly ? accent : context.ink,
+                  ),
                   onSelected: (_) => change(week, 0),
                 ),
               IconButton(
@@ -149,10 +159,10 @@ class _ReviewState extends State<_ReviewPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m.key, style: small),
+                      Text(m.key, style: context.small),
                       Text(
                         m.value,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: accent,
@@ -164,13 +174,13 @@ class _ReviewState extends State<_ReviewPanel> {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             '未完成包含期前结转及本期计划。完工偏差为本期完成任务的累计投入减估时，缺估时的任务不参与。',
-            style: small,
+            style: context.small,
           ),
           heading('项目时间分布'),
           if (r.projects.isEmpty)
-            const Text('本期还没有记录投入，可从任务详情添加。', style: small),
+            Text('本期还没有记录投入，可从任务详情添加。', style: context.small),
           for (final p in r.projects.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -184,7 +194,7 @@ class _ReviewState extends State<_ReviewPanel> {
                   LinearProgressIndicator(
                     value: p.value / r.actual,
                     color: accent,
-                    backgroundColor: line,
+                    backgroundColor: context.line,
                     minHeight: 8,
                   ),
                 ],
@@ -192,10 +202,10 @@ class _ReviewState extends State<_ReviewPanel> {
             ),
           if (weekly && offset == 0) ...[
             heading('下周截止 · $next 起'),
-            if (coming.isEmpty) const Text('下周没有待截止任务', style: small),
+            if (coming.isEmpty) Text('下周没有待截止任务', style: context.small),
             for (final n in coming) candidate(n),
             heading('连续 14 天没有新增、完工或投入的项目'),
-            if (stale.isEmpty) const Text('暂无停滞项目', style: small),
+            if (stale.isEmpty) Text('暂无停滞项目', style: context.small),
             for (final p in stale)
               ExpansionTile(
                 title: Text(board.lists[p]!.name),

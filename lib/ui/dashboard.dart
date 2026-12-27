@@ -38,10 +38,11 @@ extension _Dashboard on _WorkspaceState {
       return _DaySettingsForm(
         settings: board.settings,
         save: store.configure,
-        themeControl: themeSettings(),
+        themeControl: Column(children: [appearanceSettings(), themeSettings()]),
         soundControl: Column(
           children: [
             packSettings(),
+            if (pack != null) iconSettings(),
             if (pack != null)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -52,9 +53,9 @@ extension _Dashboard on _WorkspaceState {
                   color: pageAccent,
                 ),
                 title: const Text('任务完成提示音'),
-                subtitle: const Text(
+                subtitle: Text(
                   '使用 Microsoft To Do 完成音效，仅在本机生效',
-                  style: small,
+                  style: context.small,
                 ),
                 value: completionSound,
                 onChanged: (enabled) async {
@@ -74,11 +75,11 @@ extension _Dashboard on _WorkspaceState {
                 },
               )
             else
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.volume_off_outlined),
                 title: Text('任务完成提示音'),
-                trailing: Text('DLC', style: small),
+                trailing: Text('DLC', style: context.small),
               ),
           ],
         ),
@@ -114,8 +115,8 @@ extension _Dashboard on _WorkspaceState {
                     color: hasBackground
                         ? Colors.white
                         : danger
-                        ? warning
-                        : ink,
+                        ? context.warning
+                        : context.ink,
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
@@ -160,7 +161,7 @@ extension _Dashboard on _WorkspaceState {
                   .length;
               widgets.add(
                 ListTile(
-                  tileColor: Colors.white,
+                  tileColor: context.panel,
                   leading: Icon(
                     expanded ? Icons.expand_less : Icons.expand_more,
                   ),
@@ -205,7 +206,9 @@ extension _Dashboard on _WorkspaceState {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xe6ffffff),
+            color: context.dark
+                ? const Color(0xf2272e37)
+                : const Color(0xe6ffffff),
             borderRadius: BorderRadius.circular(5),
           ),
           child: Wrap(
@@ -225,21 +228,24 @@ extension _Dashboard on _WorkspaceState {
               ),
               Text(
                 '预计专注 ${durationText(load.minutes)} / 容量 ${durationText(load.capacity)}',
-                style: const TextStyle(color: ink, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: context.ink,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               if (load.missing.isNotEmpty)
-                Text('缺估时 ${load.missing.length} 项', style: small),
+                Text('缺估时 ${load.missing.length} 项', style: context.small),
               if (load.over > 0)
                 TextButton(
                   onPressed: () => adjustLoad(load),
                   child: Text(
                     '超出 ${durationText(load.over)} · 重新安排',
-                    style: const TextStyle(color: warning),
+                    style: TextStyle(color: context.warning),
                   ),
                 ),
               Text(
                 board.settings.zone.isEmpty ? '本机时区' : board.settings.zone,
-                style: small,
+                style: context.small,
               ),
             ],
           ),
@@ -282,6 +288,7 @@ extension _Dashboard on _WorkspaceState {
     widgets.add(const SizedBox(height: 40));
     if (home) {
       final planner = _glass(
+        context,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: _Planner(workspace: this, home: true),
@@ -353,7 +360,7 @@ extension _Dashboard on _WorkspaceState {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: const Color(0xf2ffffff),
+        color: context.dark ? const Color(0xfa272e37) : const Color(0xf2ffffff),
         elevation: .6,
         shadowColor: const Color(0x55202020),
         clipBehavior: Clip.antiAlias,
@@ -362,12 +369,12 @@ extension _Dashboard on _WorkspaceState {
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           leading: Icon(
             item.pinned ? Icons.push_pin : Icons.event,
-            color: Color(item.color),
+            color: context.readable(Color(item.color)),
           ),
           title: Text(
             item.name,
             style: TextStyle(
-              color: Color(item.color),
+              color: context.readable(Color(item.color)),
               fontWeight: FontWeight.w600,
             ),
           ),

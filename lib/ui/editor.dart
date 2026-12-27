@@ -205,10 +205,10 @@ class _TaskEditorState extends State<TaskEditor> {
             children: [
               Text(
                 widget.heading,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: ink,
+                  color: context.ink,
                 ),
               ),
               const SizedBox(height: 10),
@@ -297,14 +297,14 @@ class _TaskEditorState extends State<TaskEditor> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         '仅有截止时间时使用时区。可输入 Asia/Shanghai 等地区名。',
-                        style: small,
+                        style: context.small,
                       ),
                       for (final text in warnings())
                         Text(
                           '⚠ $text，仍可保存',
-                          style: const TextStyle(color: warning),
+                          style: TextStyle(color: context.warning),
                         ),
                       gap,
                       pair(
@@ -339,7 +339,7 @@ class _TaskEditorState extends State<TaskEditor> {
                 ),
               ),
               if (error != null)
-                Text(error!, style: const TextStyle(color: warning)),
+                Text(error!, style: TextStyle(color: context.warning)),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,

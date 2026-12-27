@@ -9,6 +9,7 @@ import 'package:agenda/storage/database.dart';
 import 'package:agenda/storage/local_inbox.dart';
 import 'package:agenda/ui/inbox_page.dart';
 import 'package:agenda/ui/task_views.dart';
+import 'package:agenda/ui/wallpaper_accent.dart';
 import 'package:agenda/ui/navigation.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -339,6 +340,162 @@ void main() {
     }
   });
 
+  desktopTest('总任务、归档空状态和统计卡片跟随页面主题', (t) async {
+    await show(t);
+    const green = Color(0xff096d62);
+    Color? icon(IconData data) => t.widget<Icon>(find.byIcon(data).first).color;
+    expect(icon(Icons.home_outlined), green);
+    await tap(find.text('未完成存档').first);
+    expect(icon(Icons.home_outlined), ink);
+    expect(icon(Icons.move_to_inbox_outlined), green);
+    await tap(find.text('统计').first);
+    Color? metric() => t.widget<Text>(find.text('0 项').first).style?.color;
+    expect(metric(), green);
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.byTooltip('经典蓝'));
+    expect(metric(), accent);
+    expect(
+      t.widget<ChoiceChip>(find.byType(ChoiceChip).last).checkmarkColor,
+      accent,
+    );
+  });
+
+  desktopTest('日历和统计的壁纸、渐变文字跟随主题色', (t) async {
+    await show(t, withPack: true);
+    for (final section in ['日历', '统计']) {
+      await tap(find.text(section).first);
+      for (final theme in ['海滩', '蓝色渐变']) {
+        await tap(find.byTooltip('更换背景'));
+        await tap(find.byTooltip(theme));
+        final title = t
+            .widget<Text>(find.byKey(const ValueKey('page-title')))
+            .style!
+            .color;
+        expect(title, isNot(anyOf(ink, accent)));
+        if (section == '统计') {
+          expect(t.widget<Text>(find.text('0 项').first).style?.color, title);
+        } else {
+          expect(
+            t
+                .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '周'))
+                .labelStyle
+                ?.color,
+            title,
+          );
+        }
+      }
+    }
+  });
+
+  if (const String.fromEnvironment('AGENDA_TEST_PACK').isNotEmpty) {
+    test('真实扩展九张壁纸均可提取可读的主题色', () async {
+      final dir = testPack();
+      final colors = <int>{};
+      for (final file in dir.listSync().whereType<File>().where(
+        (f) => f.path.endsWith('_thumb.jpg'),
+      )) {
+        final color = await wallpaperAccent(file);
+        expect(color, isNot(fallbackAccent), reason: file.path);
+        expect(color.computeLuminance(), lessThanOrEqualTo(.12));
+        colors.add(color.toARGB32());
+      }
+      expect(colors.length, greaterThanOrEqualTo(5));
+    });
+  }
+
+  test('壁纸取色排除灰白像素并保留主色相和对比度', () {
+    final pixels = Uint8List.fromList([
+      for (var i = 0; i < 10; i++) ...[250, 250, 250, 255],
+      for (var i = 0; i < 5; i++) ...[20, 210, 180, 255],
+      250,
+      12,
+      30,
+      255,
+    ]);
+    final color = dominantAccent(pixels);
+    expect(HSLColor.fromColor(color).hue, inInclusiveRange(160, 180));
+    expect(color.computeLuminance(), lessThanOrEqualTo(.12));
+    expect(dominantAccent(Uint8List(4)), fallbackAccent);
+  });
+
+  desktopTest('全局渐变和壁纸同步我的一天、归档与总任务选中底色', (t) async {
+    await show(t, withPack: true);
+    for (final theme in ['蓝色渐变', '海滩']) {
+      await tap(find.text('设置').first);
+      await tap(find.text('全局主题'));
+      await tap(find.byTooltip(theme));
+      for (final page in ['我的一天', '未完成存档', '总任务']) {
+        await tap(find.text(page).first);
+        final label = find.descendant(
+          of: find.byType(SideNavigation),
+          matching: find.text(page),
+        );
+        final color = t.widget<Text>(label).style!.color!;
+        expect(color, isNot(anyOf(ink, accent)));
+        final tile = t.widget<Material>(
+          find.ancestor(of: label, matching: find.byType(Material)).first,
+        );
+        expect(
+          tile.color,
+          Color.alphaBlend(color.withValues(alpha: .12), Colors.white),
+        );
+        if (page == '总任务') {
+          expect(
+            (t.widget<Checkbox>(find.byType(Checkbox).first).side as BorderSide)
+                .color,
+            color,
+          );
+        }
+      }
+    }
+  });
+
+  desktopTest('扩展图标按需加载，关闭扩展恢复原图标', (t) async {
+    const channel = MethodChannel('agenda/desktop');
+    final messenger = t.binding.defaultBinaryMessenger;
+    final changes = <bool>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'appIcon') {
+        changes.add((call.arguments as List<int>).isNotEmpty);
+        return true;
+      }
+      return 0;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final dir = testPack();
+    final tmp = Directory.systemTemp.createTempSync('agenda-icon-');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final layout = File('${tmp.path}/layout.json');
+    await show(t, directory: dir, layout: layout);
+    await tap(find.text('设置').first);
+    final option = find.text('使用 Microsoft To Do 图标');
+    expect(option, findsNothing);
+    await tap(find.text('MSToDo Style DLC'));
+    expect(changes, isEmpty);
+    if (!File('${dir.path}/app.png').existsSync()) {
+      expect(
+        t
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, '使用 Microsoft To Do 图标'),
+            )
+            .onChanged,
+        isNull,
+      );
+      return;
+    }
+    await tap(option);
+    final logo = find.byKey(const ValueKey('pack-logo'));
+    expect(logo, findsOneWidget);
+    expect(jsonDecode(layout.readAsStringSync())['usePackIcon'], true);
+    await tap(find.text('MSToDo Style DLC'));
+    expect(logo, findsNothing);
+    await tap(find.text('MSToDo Style DLC'));
+    expect(logo, findsOneWidget);
+    await tap(option);
+    expect(logo, findsNothing);
+    expect(changes, [true, false, true, false]);
+  });
+
   desktopTest('统一主题、单页覆盖及全屏玻璃', (t) async {
     await show(t, withPack: true);
     await tap(find.text('设置').first);
@@ -389,6 +546,90 @@ void main() {
     await tap(find.text('恢复默认背景'));
     expect(file.readAsStringSync(), isNot(contains('blue')));
     expect(file.readAsStringSync(), contains('beach'));
+  });
+
+  desktopTest('外观跟随系统，手动模式立即切换且保留主题和本机偏好', (t) async {
+    final dir = Directory.systemTemp.createTempSync('agenda-mode-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final layout = File('${dir.path}/desktop-layout.json');
+    final platform = t.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await show(t, layout: layout, withPack: true);
+    final selector = find.byKey(const ValueKey('appearance'));
+    ThemeData theme() => Theme.of(t.element(find.byType(SideNavigation)));
+    Future<void> choose(String label) async {
+      await tap(selector);
+      await tap(find.text(label).last);
+    }
+
+    expect(theme().brightness, Brightness.light);
+    platform.platformBrightnessTestValue = Brightness.dark;
+    await t.pumpAndSettle();
+    expect(theme().brightness, Brightness.dark);
+    await tap(find.text('设置').first);
+    await choose('浅色');
+    expect(theme().brightness, Brightness.light);
+    await choose('深色');
+    platform.platformBrightnessTestValue = Brightness.light;
+    await t.pumpAndSettle();
+    expect(theme().brightness, Brightness.dark);
+    await tap(find.text('全局主题'));
+    await tap(find.byTooltip('蓝色渐变'));
+    final saved = jsonDecode(layout.readAsStringSync());
+    expect(saved['appearance'], 'dark');
+    expect(saved['mstodoDlc'], true);
+    expect(saved['globalBackground'], isNotNull);
+    for (final page in ['我的一天', '总任务', '未完成存档', '日历', '统计']) {
+      await tap(find.text(page).first);
+      final nav = t.element(find.byType(SideNavigation));
+      final primary = theme().colorScheme.primary;
+      final row = Color.alphaBlend(primary.withValues(alpha: .12), nav.panel);
+      double ratio(Color fg, Color bg) =>
+          (fg.computeLuminance() + .05) / (bg.computeLuminance() + .05);
+      expect(ratio(primary, row), greaterThan(4.5));
+      expect(ratio(nav.muted, nav.panel), greaterThan(4.5));
+      if (page == '总任务') {
+        await tap(find.text('整理实习材料').first);
+        expect(find.byType(TaskDetail), findsOneWidget);
+        expect(
+          Theme.of(t.element(find.byType(TaskDetail))).brightness,
+          Brightness.dark,
+        );
+      }
+    }
+    await tap(find.text('设置').first);
+    await choose('跟随系统');
+    expect(theme().brightness, Brightness.light);
+    expect(jsonDecode(layout.readAsStringSync())['appearance'], 'system');
+  });
+
+  desktopTest('启动恢复深色并适配壁纸、日历和统计玻璃背景', (t) async {
+    final dir = Directory.systemTemp.createTempSync('agenda-dark-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final layout = File('${dir.path}/desktop-layout.json')
+      ..writeAsStringSync(
+        '{"appearance":"dark","mstodoDlc":true,"globalBackground":"beach"}',
+      );
+    await show(t, layout: layout, directory: testPack());
+    expect(
+      Theme.of(t.element(find.byType(TaskRow).first)).brightness,
+      Brightness.dark,
+    );
+    for (final page in ['日历', '统计']) {
+      await tap(find.text(page).first);
+      final title = t.widget<Text>(find.byKey(const ValueKey('page-title')));
+      expect(title.style!.color!.computeLuminance(), greaterThanOrEqualTo(.54));
+      final glass = t.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(BackdropFilter).first,
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(glass.color!.computeLuminance(), lessThan(.05));
+    }
   });
 
   desktopTest('导航栏偏好，重新挂载后保持折叠', (t) async {
@@ -572,11 +813,27 @@ void main() {
     expect(read().nodes[root]!.fields.due, isNull);
     await tap(detail('未完成'));
     await tap(find.text('已完成').last);
-    final header = find.text('已完成任务（1）');
+    final header = find.text('已完成  1');
     expect(header, findsOneWidget);
     expect(find.text('新版标题'), findsNothing);
+    final button = find
+        .ancestor(of: header, matching: find.byType(InkWell))
+        .first;
+    expect(t.getSize(button).width, lessThan(140));
+    expect(t.getSize(button).height, lessThan(40));
     await tap(header);
     expect(find.byType(TaskRow), findsOneWidget);
+    expect(
+      t.getTopLeft(find.byType(TaskRow)).dy - t.getBottomLeft(button).dy,
+      8,
+    );
+    final check = t.widget<Checkbox>(
+      find.descendant(
+        of: find.byType(TaskRow),
+        matching: find.byType(Checkbox),
+      ),
+    );
+    expect(HSLColor.fromColor(check.activeColor!).saturation, lessThan(.3));
     await tap(header);
     expect(find.byType(TaskRow), findsNothing);
     await tap(header);
@@ -645,14 +902,14 @@ void main() {
     expect(read().nodes[other]!.listId, project);
     await store.changeState(other, Transition.complete);
     await t.pumpAndSettle();
-    expect(find.text('已完成任务（1）'), findsOneWidget);
+    expect(find.text('已完成  1'), findsOneWidget);
     await tap(find.text('学业').first);
-    expect(find.text('已完成任务（1）'), findsOneWidget);
+    expect(find.text('已完成  1'), findsOneWidget);
     await store.changeState(root, Transition.complete);
     await t.pumpAndSettle();
-    expect(find.text('已完成任务（1）'), findsOneWidget);
+    expect(find.text('已完成  1'), findsOneWidget);
     await tap(find.text('总任务').first);
-    expect(find.text('已完成任务（2）'), findsOneWidget);
+    expect(find.text('已完成  2'), findsOneWidget);
   });
 
   desktopTest('子任务排序保留父级，移动父任务带上整棵子树', (t) async {
@@ -668,7 +925,7 @@ void main() {
     expect(read().nodes[x]!.parentId, root);
     await store.changeState(x, Transition.complete);
     await t.pumpAndSettle();
-    await tap(find.text('已完成任务（1）'));
+    await tap(find.text('已完成  1'));
     expect(find.text('子项一'), findsOneWidget);
   });
 
@@ -1058,7 +1315,14 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await show(t, home: true);
-    expect(calls.first.arguments, '0Ctrl+Alt+T');
+    expect(
+      calls.firstWhere((call) => call.method == 'configure').arguments,
+      '0Ctrl+Alt+T',
+    );
+    expect(
+      calls.firstWhere((call) => call.method == 'appearance').arguments,
+      'system',
+    );
     final captured = messenger.handlePlatformMessage(
       channel.name,
       const StandardMethodCodec().encodeMethodCall(const MethodCall('capture')),

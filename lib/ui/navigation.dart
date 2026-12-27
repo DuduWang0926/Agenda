@@ -4,11 +4,75 @@ import '../domain/tasks.dart';
 
 const ink = Color(0xff242424);
 const accent = Color(0xff3655b3);
-const muted = Color(0xff616161);
-const line = Color(0xffe1e1e1);
-const mint = Color(0xffe5ebfa);
-const warning = Color(0xffb42342);
-const small = TextStyle(fontSize: 12, color: muted);
+
+extension AgendaPalette on BuildContext {
+  bool get dark => Theme.of(this).brightness == Brightness.dark;
+  Color get ink => dark ? const Color(0xfff1f4f7) : const Color(0xff242424);
+  Color get muted => dark ? const Color(0xffbec8d2) : const Color(0xff616161);
+  Color get line => dark ? const Color(0xff4b5561) : const Color(0xffe1e1e1);
+  Color get warning => dark ? const Color(0xffffa1ac) : const Color(0xffb42342);
+  Color get panel => dark ? const Color(0xff272e37) : Colors.white;
+  Color get canvas => dark ? const Color(0xff191f27) : const Color(0xfff5f5f5);
+  TextStyle get small => TextStyle(fontSize: 12, color: muted);
+
+  Color readable(Color color) {
+    if (!dark) return color;
+    final hsl = HSLColor.fromColor(color);
+    var tone = hsl
+        .withSaturation(hsl.saturation.clamp(0, .70))
+        .withLightness(hsl.lightness.clamp(.72, .88));
+    while (tone.toColor().computeLuminance() < .54) {
+      tone = tone.withLightness(tone.lightness + .015);
+    }
+    return tone.toColor();
+  }
+}
+
+ThemeData agendaTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final primary = dark ? const Color(0xffadc6ff) : accent;
+  final border = dark ? const Color(0xff4b5561) : const Color(0xffe1e1e1);
+  final scheme = ColorScheme.fromSeed(
+    brightness: brightness,
+    seedColor: accent,
+    primary: primary,
+    surface: dark ? const Color(0xff222932) : Colors.white,
+    onSurface: dark ? const Color(0xfff1f4f7) : ink,
+    onPrimary: dark ? const Color(0xff101922) : Colors.white,
+    onSurfaceVariant: dark ? const Color(0xffbec8d2) : null,
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: dark
+        ? const Color(0xff151a21)
+        : const Color(0xfff3f4f6),
+    splashFactory: NoSplash.splashFactory,
+    dividerTheme: DividerThemeData(color: border),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xff303a49) : const Color(0xfff5f7ff),
+      contentTextStyle: TextStyle(color: scheme.onSurface, fontSize: 14),
+      actionTextColor: primary,
+      closeIconColor: scheme.onSurfaceVariant,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        side: BorderSide(color: dark ? border : const Color(0xffdce3f7)),
+      ),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+    ),
+    fontFamily: 'Segoe UI',
+    fontFamilyFallback: const ['Microsoft YaHei UI', 'Microsoft YaHei'],
+    inputDecorationTheme: InputDecorationTheme(
+      isDense: true,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(5),
+        borderSide: BorderSide(color: dark ? const Color(0xff778595) : border),
+      ),
+    ),
+  );
+}
 
 enum Section {
   tasks,
@@ -49,9 +113,11 @@ class SideNavigation extends StatelessWidget {
     required this.listId,
     required this.open,
     required this.manage,
+    this.logo,
     this.collapse,
     this.compact = false,
   });
+  final Widget? logo;
   final bool compact;
   final VoidCallback? collapse;
   final Board board;
@@ -64,7 +130,7 @@ class SideNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final mint = Color.alphaBlend(accent.withValues(alpha: .12), Colors.white);
+    final mint = Color.alphaBlend(accent.withValues(alpha: .12), context.panel);
     final counts = <String, int>{};
     var total = 0;
     for (final n in board.nodes.values.where(board.isActive)) {
@@ -89,7 +155,7 @@ class SideNavigation extends StatelessWidget {
             style: IconButton.styleFrom(
               minimumSize: const Size(40, 40),
               backgroundColor: selected ? mint : Colors.transparent,
-              foregroundColor: selected ? accent : ink,
+              foregroundColor: selected ? accent : context.ink,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(5),
               ),
@@ -102,7 +168,7 @@ class SideNavigation extends StatelessWidget {
           ? accent
           : page == null
           ? const Color(0xff839593)
-          : ink;
+          : context.ink;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 1),
         child: Material(
@@ -127,7 +193,7 @@ class SideNavigation extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: page == Section.tasks ? accent : color,
+                    color: page == Section.tasks && id != null ? accent : color,
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -145,9 +211,9 @@ class SideNavigation extends StatelessWidget {
                     ),
                   ),
                   if (page == null)
-                    const Text(
+                    Text(
                       '待开放',
-                      style: TextStyle(fontSize: 11, color: muted),
+                      style: TextStyle(fontSize: 11, color: context.muted),
                     ),
                   if (count != null && count > 0)
                     Text(
@@ -165,9 +231,9 @@ class SideNavigation extends StatelessWidget {
 
     return Container(
       width: compact ? 64 : 246,
-      decoration: const BoxDecoration(
-        color: Color(0xfffafafa),
-        border: Border(right: BorderSide(color: line)),
+      decoration: BoxDecoration(
+        color: context.dark ? context.canvas : const Color(0xfffafafa),
+        border: Border(right: BorderSide(color: context.line)),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -191,27 +257,30 @@ class SideNavigation extends StatelessWidget {
                       Row(
                         children: [
                           const SizedBox(width: 12),
-                          Container(
-                            width: 33,
-                            height: 33,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: const Icon(
-                              Icons.done_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                          logo ??
+                              Container(
+                                width: 33,
+                                height: 33,
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Icon(
+                                  Icons.done_rounded,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
+                                  size: 20,
+                                ),
+                              ),
                           const SizedBox(width: 10),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Agenda',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: ink,
+                                color: context.ink,
                                 letterSpacing: -.5,
                               ),
                             ),
@@ -220,9 +289,9 @@ class SideNavigation extends StatelessWidget {
                             IconButton(
                               tooltip: '收起导航栏',
                               onPressed: collapse,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.menu_open,
-                                color: muted,
+                                color: context.muted,
                                 size: 19,
                               ),
                             ),
@@ -239,29 +308,33 @@ class SideNavigation extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(7, 0, 7, 12),
                         child: Material(
-                          color: Colors.white,
+                          color: context.panel,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5),
-                            side: const BorderSide(color: line),
+                            side: BorderSide(color: context.line),
                           ),
                           child: InkWell(
                             onTap: search,
-                            child: const SizedBox(
+                            child: SizedBox(
                               height: 34,
                               child: Row(
                                 children: [
                                   SizedBox(width: 10),
-                                  Icon(Icons.search, size: 18, color: muted),
+                                  Icon(
+                                    Icons.search,
+                                    size: 18,
+                                    color: context.muted,
+                                  ),
                                   SizedBox(width: 8),
                                   Text(
                                     '搜索',
                                     style: TextStyle(
-                                      color: muted,
+                                      color: context.muted,
                                       fontSize: 13,
                                     ),
                                   ),
                                   Spacer(),
-                                  Text('Ctrl+F', style: small),
+                                  Text('Ctrl+F', style: context.small),
                                   SizedBox(width: 10),
                                 ],
                               ),
@@ -292,7 +365,9 @@ class SideNavigation extends StatelessWidget {
                         offset: const Offset(46, 0),
                         icon: Icon(
                           Icons.filter_list,
-                          color: section == Section.smart ? accent : ink,
+                          color: section == Section.smart
+                              ? accent
+                              : context.ink,
                           size: 20,
                         ),
                         onSelected: (f) => open(Section.smart, f.name),
@@ -324,7 +399,7 @@ class SideNavigation extends StatelessWidget {
                         ],
                       ),
                     entry(Icons.bar_chart_rounded, '统计', page: Section.review),
-                    const Divider(height: 24, color: line),
+                    Divider(height: 24, color: context.line),
                     if (compact)
                       IconButton(
                         tooltip: '新建列表',
@@ -332,9 +407,9 @@ class SideNavigation extends StatelessWidget {
                         icon: const Icon(Icons.add),
                       )
                     else
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.fromLTRB(12, 0, 0, 6),
-                        child: Text('我的列表', style: small),
+                        child: Text('我的列表', style: context.small),
                       ),
                     for (final l in board.lists.values.where(
                       (l) => !l.inbox && !l.archived,
@@ -356,11 +431,11 @@ class SideNavigation extends StatelessWidget {
                           ],
                         ),
                       ),
-                    const Divider(height: 20, color: line),
+                    Divider(height: 20, color: context.line),
                     if (!compact)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.fromLTRB(12, 4, 0, 7),
-                        child: Text('归档中心', style: small),
+                        child: Text('归档中心', style: context.small),
                       ),
                     entry(Icons.task_alt, '已完成', page: Section.done),
                     entry(
@@ -374,7 +449,7 @@ class SideNavigation extends StatelessWidget {
                       page: Section.projects,
                     ),
                     entry(Icons.delete_outline, '回收站', page: Section.trash),
-                    const Divider(height: 20, color: line),
+                    Divider(height: 20, color: context.line),
                   ],
                 ),
               ),

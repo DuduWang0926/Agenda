@@ -64,6 +64,8 @@ class Win32Window {
                                  WPARAM const wparam,
                                  LPARAM const lparam) noexcept;
 
+  void SetAppearance(int mode);
+
   // Called when CreateAndShow is called, allowing subclass window-related
   // setup. Subclasses should return false if setup fails.
   virtual bool OnCreate();
@@ -87,8 +89,9 @@ class Win32Window {
   // Retrieves a class instance pointer for |window|
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
-  // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
+  // -1 follows Windows, 0 forces light, 1 forces dark.
+  int appearance_ = -1;
+  void UpdateTheme(HWND const window);
 
   bool quit_on_close_ = false;
 

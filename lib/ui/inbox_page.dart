@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart' show DelayedMultiDragGestureRecognizer;
@@ -31,6 +32,7 @@ import 'dialogs.dart';
 import 'editor.dart';
 import 'navigation.dart';
 import 'task_views.dart';
+import 'wallpaper_accent.dart';
 
 part 'actions.dart';
 part 'dashboard.dart';
@@ -61,49 +63,46 @@ final _boardProvider = StreamProvider<Board>((ref) async* {
   yield* store.watchBoard();
 }, retry: (_, _) => null);
 
-class AgendaApp extends StatelessWidget {
+final _layoutSettings = Provider<Map<String, dynamic>>((ref) {
+  final file = ref.watch(layoutFileProvider);
+  try {
+    if (file != null && file.existsSync()) {
+      final values = jsonDecode(file.readAsStringSync());
+      if (values is Map<String, dynamic>) return values;
+    }
+  } on FileSystemException {
+    return {};
+  } on FormatException {
+    return {};
+  }
+  return {};
+});
+
+final _appearance = NotifierProvider<_Appearance, ThemeMode>(_Appearance.new);
+
+class _Appearance extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() => switch (ref.watch(_layoutSettings)['appearance']) {
+    'dark' => ThemeMode.dark,
+    'light' => ThemeMode.light,
+    _ => ThemeMode.system,
+  };
+  void select(ThemeMode mode) => state = mode;
+}
+
+class AgendaApp extends ConsumerWidget {
   const AgendaApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     title: 'Agenda',
     debugShowCheckedModeBanner: false,
     locale: const Locale('zh', 'CN'),
     supportedLocales: const [Locale('zh', 'CN')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: accent,
-        primary: accent,
-        surface: Colors.white,
-      ),
-      scaffoldBackgroundColor: const Color(0xfff3f4f6),
-      splashFactory: NoSplash.splashFactory,
-      dividerTheme: const DividerThemeData(color: line),
-      // Leave the bottom task composer accessible during alerts.
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color(0xfff5f7ff),
-        contentTextStyle: TextStyle(color: ink, fontSize: 14),
-        actionTextColor: accent,
-        closeIconColor: muted,
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-          side: BorderSide(color: Color(0xffdce3f7)),
-        ),
-        insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 88),
-      ),
-      fontFamily: 'Segoe UI',
-      fontFamilyFallback: const ['Microsoft YaHei UI', 'Microsoft YaHei'],
-      inputDecorationTheme: InputDecorationTheme(
-        isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(5),
-          borderSide: const BorderSide(color: line),
-        ),
-      ),
-    ),
+    themeMode: ref.watch(_appearance),
+    theme: agendaTheme(Brightness.light),
+    darkTheme: agendaTheme(Brightness.dark),
+    themeAnimationDuration: Duration.zero,
     home: const _Home(),
   );
 }
@@ -124,7 +123,7 @@ class _Home extends ConsumerWidget {
               children: [
                 const Text('无法读取任务，请检查本地数据目录和访问权限。'),
                 const SizedBox(height: 12),
-                SelectableText(e.toString(), style: small),
+                SelectableText(e.toString(), style: context.small),
                 const SizedBox(height: 16),
                 OutlinedButton(
                   onPressed: () => ref.invalidate(inboxProvider),
@@ -158,7 +157,7 @@ class _Home extends ConsumerWidget {
   }
 }
 
-class _Workspace extends StatefulWidget {
+class _Workspace extends ConsumerStatefulWidget {
   const _Workspace({
     required this.styleDirectory,
     required this.layoutFile,
@@ -176,47 +175,50 @@ class _Workspace extends StatefulWidget {
   final Clock clock;
   final BackupFiles files;
   @override
-  State<_Workspace> createState() => _WorkspaceState();
+  ConsumerState<_Workspace> createState() => _WorkspaceState();
 }
 
-class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
+class _WorkspaceState extends ConsumerState<_Workspace>
+    with WidgetsBindingObserver {
   final notices = GlobalKey<ScaffoldMessengerState>();
   bool navCompact = false, completionSound = false;
 
+  bool usePackIcon = false, iconError = false;
   StylePack? pack;
+  final photoAccents = <String, Color>{};
   bool packError = false;
   String? globalBackground;
   final backgrounds = <String, String>{};
   void restorePanels() {
-    final file = widget.layoutFile;
-    if (file == null) return;
-    try {
-      if (!file.existsSync()) return;
-      final values = jsonDecode(file.readAsStringSync());
-      if (values is Map) {
-        if (values['mstodoDlc'] == true) {
-          pack = StylePack.load(widget.styleDirectory);
-          packError = pack == null;
+    final values = ref.read(_layoutSettings);
+    if (values['mstodoDlc'] == true) {
+      pack = StylePack.load(widget.styleDirectory);
+      packError = pack == null;
+    }
+    final global = values['globalBackground'];
+    if (global is String) {
+      globalBackground = global;
+    }
+    final saved = values['backgrounds'];
+    if (saved is Map) {
+      for (final entry in saved.entries) {
+        if (entry.key is String && entry.value is String) {
+          backgrounds[entry.key] = entry.value;
         }
-        final global = values['globalBackground'];
-        if (global is String) {
-          globalBackground = global;
-        }
-        final saved = values['backgrounds'];
-        if (saved is Map) {
-          for (final entry in saved.entries) {
-            if (entry.key is String && entry.value is String) {
-              backgrounds[entry.key] = entry.value;
-            }
-          }
-        }
-        completionSound = values['completionSound'] == true;
-        navCompact = values['navHidden'] == true;
       }
-    } on FileSystemException {
-      return;
-    } on FormatException {
-      return;
+    }
+    usePackIcon = values['usePackIcon'] == true;
+    completionSound = values['completionSound'] == true;
+    navCompact = values['navHidden'] == true;
+  }
+
+  Future<void> syncAppearance(ThemeMode mode) async {
+    try {
+      await desktop.invokeMethod<void>('appearance', mode.name);
+    } on MissingPluginException {
+      // Older runners and widget tests have no native frame control.
+    } on PlatformException {
+      // The client area still follows the requested mode.
     }
   }
 
@@ -229,10 +231,12 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
     try {
       widget.layoutFile?.writeAsStringSync(
         jsonEncode({
+          'appearance': ref.read(_appearance).name,
           'mstodoDlc': pack != null,
           'globalBackground': globalBackground,
           'backgrounds': backgrounds,
           'navHidden': navCompact,
+          'usePackIcon': usePackIcon,
           'completionSound': completionSound,
         }),
       );
@@ -280,6 +284,9 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     restorePanels();
+    unawaited(syncAppearance(ref.read(_appearance)));
+    loadPhotoAccent();
+    if (usePackIcon) unawaited(syncIcon());
     WidgetsBinding.instance.addObserver(this);
     desktop.setMethodCallHandler((call) async {
       if (!mounted) return;
@@ -392,6 +399,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       collapsed.clear();
       order = TaskOrder.manual;
     });
+    loadPhotoAccent();
     top();
   }
 
@@ -540,6 +548,16 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
               (tasks ? '总任务' : sectionNames[section.index]);
     final current = canDock && docked != null ? board.nodes[docked!.$1] : null;
     final nav = SideNavigation(
+      logo: usePackIcon && !iconError && pack?.icon != null
+          ? Image.memory(
+              pack!.icon!,
+              width: 33,
+              height: 33,
+              key: const ValueKey('pack-logo'),
+              errorBuilder: (_, _, _) =>
+                  Icon(Icons.done_rounded, color: pageAccent, size: 33),
+            )
+          : null,
       search: findAll,
       compact: navCompact && !narrow,
       collapse: narrow ? null : toggleNavigation,
@@ -617,7 +635,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                                               : Icons.view_sidebar_outlined,
                                           color: hasBackground
                                               ? Colors.white
-                                              : accent,
+                                              : pageAccent,
                                           size: 20,
                                         ),
                                         onPressed: () => setState(
@@ -648,7 +666,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                                     if (!special && !overview)
                                       PopupMenuButton<TaskOrder>(
                                         tooltip: '排序',
-                                        color: Colors.white,
+                                        color: context.panel,
                                         iconColor: hasBackground
                                             ? Colors.white
                                             : pageAccent,
@@ -677,7 +695,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                                 if (filter == Filter.week ||
                                     filter == Filter.month)
                                   Material(
-                                    color: Colors.white,
+                                    color: context.panel,
                                     child: periodBar(),
                                   ),
                                 if (searching)
@@ -690,7 +708,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                                     },
                                     decoration: InputDecoration(
                                       filled: true,
-                                      fillColor: Colors.white,
+                                      fillColor: context.panel,
                                       prefixIcon: const Icon(Icons.search),
                                       hintText: overview
                                           ? '搜索列表、标题、备注或标签'
@@ -764,25 +782,10 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                                               (completed.isEmpty ? 0 : 1),
                                           itemBuilder: (_, index) {
                                             if (index == rows.length) {
-                                              return ListTile(
+                                              return _CompletedHeader(
                                                 key: ValueKey(('done', listId)),
-                                                tileColor: Colors.white,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                ),
-                                                leading: Icon(
-                                                  expanded
-                                                      ? Icons.expand_more
-                                                      : Icons.chevron_right,
-                                                ),
-                                                title: Text(
-                                                  '已完成任务（${completed.length}）',
-                                                  style: const TextStyle(
-                                                    color: muted,
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
+                                                count: completed.length,
+                                                expanded: expanded,
                                                 onTap: () => setState(() {
                                                   if (!expandedDone.add(
                                                     listId,
@@ -885,7 +888,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
                     key: const ValueKey('task-panel'),
                     width: 360,
                     child: Material(
-                      color: const Color(0xfff5f5f5),
+                      color: context.canvas,
                       child: TaskDetail(
                         key: ValueKey(current.id),
                         node: current,
@@ -917,7 +920,7 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
       itemBuilder: (_, i) {
         final list = projects[i];
         return ListTile(
-          tileColor: Colors.white,
+          tileColor: context.panel,
           leading: const Icon(Icons.folder_outlined),
           title: Text(list.name),
           subtitle: Text(
@@ -936,6 +939,63 @@ class _WorkspaceState extends State<_Workspace> with WidgetsBindingObserver {
 
 const _orders = ['手动排序', '按计划日期', '按截止日期', '按优先级'];
 
+class _CompletedHeader extends StatelessWidget {
+  const _CompletedHeader({
+    required super.key,
+    required this.count,
+    required this.expanded,
+    required this.onTap,
+  });
+  final int count;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        child: Material(
+          color: context.dark
+              ? const Color(0xeb313c48)
+              : const Color(0xbfffffff),
+          borderRadius: BorderRadius.circular(5),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 30),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      expanded
+                          ? Icons.keyboard_arrow_down
+                          : Icons.chevron_right,
+                      size: 16,
+                      color: context.ink,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '已完成  $count',
+                      style: TextStyle(fontSize: 14, color: context.ink),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Empty extends StatelessWidget {
   const _Empty({required this.text, this.onPhoto = false});
   final bool onPhoto;
@@ -946,16 +1006,23 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 34,
-            backgroundColor: mint,
-            child: Icon(Icons.move_to_inbox_outlined, size: 35, color: accent),
+            backgroundColor: Color.alphaBlend(
+              Theme.of(context).colorScheme.primary.withValues(alpha: .12),
+              context.panel,
+            ),
+            child: Icon(
+              Icons.move_to_inbox_outlined,
+              size: 35,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           const SizedBox(height: 16),
           Text(
             text,
             style: TextStyle(
-              color: onPhoto ? Colors.white : ink,
+              color: onPhoto ? Colors.white : context.ink,
               fontSize: 17,
               fontWeight: FontWeight.w600,
             ),
@@ -992,15 +1059,16 @@ Widget _dragPreview(Widget child, int index, Animation<double> animation) {
           key: const ValueKey('task-drag-preview'),
           decoration: BoxDecoration(
             borderRadius: radius,
-            color: const Color(0xfff4fcf9),
+            color: context.dark ? context.panel : const Color(0xfff4fcf9),
             boxShadow: [
               BoxShadow(
-                color: accent.withValues(alpha: .14 * lift),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: .14 * lift),
                 blurRadius: 20 * lift,
                 offset: Offset(0, 6 * lift),
               ),
               BoxShadow(
-                color: ink.withValues(alpha: .06 * lift),
+                color: context.ink.withValues(alpha: .06 * lift),
                 blurRadius: 5 * lift,
                 offset: Offset(0, 2 * lift),
               ),
@@ -1010,7 +1078,10 @@ Widget _dragPreview(Widget child, int index, Animation<double> animation) {
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(color: accent.withValues(alpha: .22 * lift)),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: .22 * lift),
+              ),
             ),
             child: content,
           ),

@@ -5,6 +5,7 @@
 #include <flutter/flutter_view_controller.h>
 
 #include <memory>
+#include <vector>
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 #include <shellapi.h>
@@ -30,6 +31,9 @@ class FlutterWindow : public Win32Window {
   NOTIFYICONDATAW tray_{};
   bool installed_ = false;
   bool reminders_ = false;
+  HICON large_icon_ = nullptr;
+  HICON small_icon_ = nullptr;
+  bool SetAppIcon(const std::vector<uint8_t>& png);
   bool InstallTray();
   void Activate(const char* action);
 

@@ -66,6 +66,9 @@ class _PlannerState extends State<_Planner> {
     if (mounted && d != null) jump(DateTime.utc(d.year, d.month, d.day));
   }
 
+  Color labelColor(Color original) =>
+      w.themedGlassText ? w.pageAccent : context.readable(original);
+
   Color paint(Block e) => Color(
     e.color ?? board.calendars.firstWhere((c) => c.id == e.calendarId).color,
   );
@@ -89,7 +92,7 @@ class _PlannerState extends State<_Planner> {
               child: Text(
                 text,
                 style: TextStyle(
-                  color: color,
+                  color: labelColor(color),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -111,7 +114,7 @@ class _PlannerState extends State<_Planner> {
   );
   Widget deadline(TaskNode n) => tag(
     '截止 ${n.fields.deadline == null ? "" : minuteLabel(day.local(n.fields.deadline!)).substring(11)} ${n.fields.title}',
-    warning,
+    context.warning,
     () => w.perform(n, Command.expand),
   );
 
@@ -127,12 +130,12 @@ class _PlannerState extends State<_Planner> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '今日日程',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: ink,
+                    color: context.ink,
                     fontSize: 16,
                   ),
                 ),
@@ -157,7 +160,7 @@ class _PlannerState extends State<_Planner> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         controls(),
-        const Divider(color: line, height: 10),
+        Divider(color: context.line, height: 10),
         Expanded(
           child: switch (mode) {
             2 => month(),
@@ -170,9 +173,9 @@ class _PlannerState extends State<_Planner> {
                     child: ListView(
                       primary: false,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(10),
-                          child: Text('拖入时间轴 · 15 分钟一格', style: small),
+                          child: Text('拖入时间轴 · 15 分钟一格', style: context.small),
                         ),
                         for (final n in board.nodes.values.where(
                           board.isActive,
@@ -231,7 +234,10 @@ class _PlannerState extends State<_Planner> {
     );
     final views = DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xffeef2fb),
+        color: Color.alphaBlend(
+          w.pageAccent.withValues(alpha: .08),
+          context.panel,
+        ),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(
@@ -245,7 +251,7 @@ class _PlannerState extends State<_Planner> {
                 label: Text(['日', '周', '月', '日程列表'][i]),
                 labelStyle: TextStyle(
                   fontSize: 13,
-                  color: mode == i ? w.pageAccent : muted,
+                  color: mode == i ? w.pageAccent : context.muted,
                   fontWeight: mode == i ? FontWeight.bold : FontWeight.normal,
                 ),
                 side: BorderSide.none,
@@ -253,7 +259,7 @@ class _PlannerState extends State<_Planner> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                selectedColor: Colors.white,
+                selectedColor: context.panel,
                 backgroundColor: Colors.transparent,
                 onSelected: (_) => jump(date, view: i),
               ),
@@ -269,7 +275,10 @@ class _PlannerState extends State<_Planner> {
     final calendars = <Widget>[
       for (final c in board.calendars)
         FilterChip(
-          label: Text(c.name, style: TextStyle(color: Color(c.color))),
+          label: Text(
+            c.name,
+            style: TextStyle(color: labelColor(Color(c.color))),
+          ),
           selected: c.visible,
           selectedColor: Color(c.color).withValues(alpha: .12),
           onSelected: (_) async {
@@ -295,7 +304,7 @@ class _PlannerState extends State<_Planner> {
       ),
       Text(
         board.settings.zone.isEmpty ? '本机时区' : board.settings.zone,
-        style: small,
+        style: context.small,
       ),
     ];
     final tools = <Widget>[
@@ -342,10 +351,13 @@ class _PlannerState extends State<_Planner> {
         ),
         chipTheme: theme.chipTheme.copyWith(
           side: BorderSide.none,
-          backgroundColor: const Color(0xffeef2fb),
+          backgroundColor: Color.alphaBlend(
+            w.pageAccent.withValues(alpha: .08),
+            context.panel,
+          ),
           selectedColor: w.pageAccent.withValues(alpha: .13),
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          labelStyle: const TextStyle(fontSize: 13, color: ink),
+          labelStyle: TextStyle(fontSize: 13, color: context.ink),
         ),
       ),
       child: LayoutBuilder(
@@ -446,7 +458,7 @@ class _PlannerState extends State<_Planner> {
               subtitle: Text(details(e)),
               onTap: () => w.editBlock(existing: e),
             ),
-          const Divider(height: 1, color: line),
+          Divider(height: 1, color: context.line),
         ],
       );
     },
@@ -485,14 +497,16 @@ class _PlannerState extends State<_Planner> {
                 color: key == day.today
                     ? w.pageAccent.withValues(alpha: .13)
                     : d.month == date.month
-                    ? const Color(0x20ffffff)
+                    ? context.dark
+                          ? const Color(0x082f4257)
+                          : const Color(0x20ffffff)
                     : const Color(0x18667589),
                 child: InkWell(
                   onTap: () => jump(d, view: 0),
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      border: Border.all(color: line, width: .5),
+                      border: Border.all(color: context.line, width: .5),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -501,12 +515,17 @@ class _PlannerState extends State<_Planner> {
                           '${d.day}  ${weekday(d)}',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: d.month == date.month ? ink : muted,
+                            color: d.month == date.month
+                                ? context.ink
+                                : context.muted,
                           ),
                         ),
                         ...items.take(2),
                         if (items.length > 2)
-                          Text('另有 ${items.length - 2} 项', style: small),
+                          Text(
+                            '另有 ${items.length - 2} 项',
+                            style: context.small,
+                          ),
                       ],
                     ),
                   ),
@@ -533,7 +552,7 @@ class _PlannerState extends State<_Planner> {
       Widget strip(String label, List<List<Widget>> rows) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 48, child: Text(label, style: small)),
+          SizedBox(width: 48, child: Text(label, style: context.small)),
           for (final r in rows)
             SizedBox(
               width: cell,
@@ -570,7 +589,7 @@ class _PlannerState extends State<_Planner> {
                             style: TextStyle(
                               color: calendarDay(d) == day.today
                                   ? w.pageAccent
-                                  : ink,
+                                  : context.ink,
                             ),
                           ),
                         ),
@@ -615,7 +634,7 @@ class _PlannerState extends State<_Planner> {
                                         alignment: Alignment.topLeft,
                                         child: Text(
                                           '${h.toString().padLeft(2, "0")}:00',
-                                          style: small,
+                                          style: context.small,
                                         ),
                                       ),
                                     ),
@@ -641,10 +660,14 @@ class _PlannerState extends State<_Planner> {
                                               ),
                                             ),
                                             child: Container(
-                                              decoration: const BoxDecoration(
+                                              decoration: BoxDecoration(
                                                 border: Border(
-                                                  top: BorderSide(color: line),
-                                                  left: BorderSide(color: line),
+                                                  top: BorderSide(
+                                                    color: context.line,
+                                                  ),
+                                                  left: BorderSide(
+                                                    color: context.line,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -659,18 +682,20 @@ class _PlannerState extends State<_Planner> {
                                               day.local(day.now).minute,
                                           left: 0,
                                           right: 0,
-                                          child: const IgnorePointer(
+                                          child: IgnorePointer(
                                             child: Divider(
                                               height: 1,
-                                              color: warning,
+                                              color: context.warning,
                                             ),
                                           ),
                                         ),
                                       if (candidates.isNotEmpty)
-                                        const Positioned.fill(
+                                        Positioned.fill(
                                           child: IgnorePointer(
                                             child: ColoredBox(
-                                              color: Color(0x10096d62),
+                                              color: w.pageAccent.withValues(
+                                                alpha: .12,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -776,7 +801,7 @@ class _PlannerState extends State<_Planner> {
     final content = Tooltip(
       message: details(e),
       child: Material(
-        color: Color.alphaBlend(c.withValues(alpha: .14), Colors.white),
+        color: Color.alphaBlend(c.withValues(alpha: .14), context.panel),
         child: InkWell(
           onTap: () => w.editBlock(existing: e),
           child: Container(
@@ -788,7 +813,7 @@ class _PlannerState extends State<_Planner> {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: c,
+                color: labelColor(c),
                 fontWeight: FontWeight.bold,
               ),
               overflow: TextOverflow.ellipsis,
