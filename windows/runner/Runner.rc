@@ -47,10 +47,6 @@ END
 
 /////////////////////////////////////////////////////////////////////////////
 //
-#ifdef AGENDA_COMPLETION_CUE
-IDR_COMPLETED WAVE "resources\\completed.wav"
-#endif
-
 // Icon
 //
 

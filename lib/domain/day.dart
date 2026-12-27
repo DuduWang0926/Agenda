@@ -9,7 +9,6 @@ enum Filter {
   due,
   overdue,
   unplanned,
-  important,
 }
 
 class DaySettings {
@@ -98,7 +97,6 @@ class DayView {
       if (!board.isActive(n)) continue;
       final f = n.fields, p = f.planned;
       void add(Filter key) => ids(key).add(n.id);
-      if (f.important) add(Filter.important);
       if (p == null) {
         add(Filter.unplanned);
       } else {

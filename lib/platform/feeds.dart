@@ -4,12 +4,20 @@ import 'dart:io';
 import '../domain/tasks.dart';
 import '../domain/ics.dart';
 
+// Local test builds must never refresh subscriptions or open external URLs.
+const localTest = bool.fromEnvironment('AGENDA_LOCAL_TEST');
+
 Future<String> fetchCalendar(String address) async {
+  final uri = Uri.parse(address);
+  if (localTest && !(uri.scheme == 'http' && uri.host == '127.0.0.1')) {
+    throw const FormatException("离线测试中，已暂停订阅");
+  }
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
   try {
-    final response = await (await client.getUrl(Uri.parse(address)))
-        .close()
-        .timeout(const Duration(seconds: 20));
+    if (localTest) client.findProxy = (_) => 'DIRECT';
+    final request = await client.getUrl(uri);
+    if (localTest) request.followRedirects = false;
+    final response = await request.close().timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw HttpException('HTTP ${response.statusCode}');
     }

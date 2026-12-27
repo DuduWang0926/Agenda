@@ -38,32 +38,49 @@ extension _Dashboard on _WorkspaceState {
       return _DaySettingsForm(
         settings: board.settings,
         save: store.configure,
-        soundControl: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: Icon(
-            completionSound
-                ? Icons.volume_up_outlined
-                : Icons.volume_off_outlined,
-            color: accent,
-          ),
-          title: const Text('任务完成提示音'),
-          subtitle: const Text('使用 Microsoft To Do 完成音效，仅在本机生效', style: small),
-          value: completionSound,
-          onChanged: (enabled) async {
-            if (enabled &&
-                !await confirm(
-                  context,
-                  '开启任务完成提示音？',
-                  '勾选任务并成功保存后，播放一次 Microsoft To Do 的完成提示音。',
-                  '确认开启',
-                )) {
-              return;
-            }
-            if (!mounted) return;
-            completionSound = enabled;
-            repaint();
-            savePreferences();
-          },
+        themeControl: themeSettings(),
+        soundControl: Column(
+          children: [
+            packSettings(),
+            if (pack != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: Icon(
+                  completionSound
+                      ? Icons.volume_up_outlined
+                      : Icons.volume_off_outlined,
+                  color: pageAccent,
+                ),
+                title: const Text('任务完成提示音'),
+                subtitle: const Text(
+                  '使用 Microsoft To Do 完成音效，仅在本机生效',
+                  style: small,
+                ),
+                value: completionSound,
+                onChanged: (enabled) async {
+                  if (enabled &&
+                      !await confirm(
+                        context,
+                        '开启任务完成提示音？',
+                        '勾选任务并成功保存后，播放一次 Microsoft To Do 的完成提示音。',
+                        '确认开启',
+                      )) {
+                    return;
+                  }
+                  if (!mounted) return;
+                  completionSound = enabled;
+                  repaint();
+                  savePreferences();
+                },
+              )
+            else
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.volume_off_outlined),
+                title: Text('任务完成提示音'),
+                trailing: Text('DLC', style: small),
+              ),
+          ],
         ),
         backups: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,8 +111,12 @@ extension _Dashboard on _WorkspaceState {
                 child: Text(
                   '$title  ·  $count',
                   style: TextStyle(
-                    color: danger ? warning : ink,
-                    fontSize: 16,
+                    color: hasBackground
+                        ? Colors.white
+                        : danger
+                        ? warning
+                        : ink,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -105,7 +126,6 @@ extension _Dashboard on _WorkspaceState {
           ),
         ),
       );
-      widgets.add(const Divider(height: 1, color: line));
     }
 
     void group(Filter key, String label, {bool? timed}) {
@@ -140,6 +160,7 @@ extension _Dashboard on _WorkspaceState {
                   .length;
               widgets.add(
                 ListTile(
+                  tileColor: Colors.white,
                   leading: Icon(
                     expanded ? Icons.expand_less : Icons.expand_more,
                   ),
@@ -184,8 +205,8 @@ extension _Dashboard on _WorkspaceState {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: mint,
-            borderRadius: BorderRadius.circular(12),
+            color: const Color(0xe6ffffff),
+            borderRadius: BorderRadius.circular(5),
           ),
           child: Wrap(
             spacing: 24,
@@ -193,14 +214,14 @@ extension _Dashboard on _WorkspaceState {
             children: [
               Text(
                 '待处理 ${day.visibleCount} 项',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: accent,
+                  color: pageAccent,
                 ),
               ),
               Text(
                 '今日已完成 ${day.completed} 项',
-                style: const TextStyle(color: accent),
+                style: TextStyle(color: pageAccent),
               ),
               Text(
                 '预计专注 ${durationText(load.minutes)} / 容量 ${durationText(load.capacity)}',
@@ -234,17 +255,22 @@ extension _Dashboard on _WorkspaceState {
     heading(
       home ? '大事倒数日' : '进行中',
       active.length,
-      action: TextButton.icon(
-        onPressed: () => editEvent(null),
-        icon: const Icon(Icons.add),
-        label: const Text('新建倒数日'),
-      ),
+      action: home
+          ? null
+          : TextButton.icon(
+              style: hasBackground
+                  ? TextButton.styleFrom(foregroundColor: Colors.white)
+                  : null,
+              onPressed: () => editEvent(null),
+              icon: const Icon(Icons.add),
+              label: const Text('新建倒数日'),
+            ),
     );
     if (active.isEmpty) {
       widgets.add(
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Text('添加考试、出行或纪念日，提前多久都能在首页看到。', style: small),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text('添加考试、出行或纪念日，提前多久都能在首页看到。', style: backgroundLabel),
         ),
       );
     }
@@ -255,14 +281,20 @@ extension _Dashboard on _WorkspaceState {
     }
     widgets.add(const SizedBox(height: 40));
     if (home) {
-      final planner = _Planner(workspace: this, home: true);
+      final planner = _glass(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: _Planner(workspace: this, home: true),
+        ),
+        calendar: true,
+      );
       return LayoutBuilder(
         builder: (_, size) {
           if (size.maxWidth < 700) {
             return ListView(
               children: [
                 widgets.first,
-                SizedBox(height: 265, child: planner),
+                if (showPlanner) SizedBox(height: 265, child: planner),
                 ...widgets.skip(1),
               ],
             );
@@ -273,8 +305,6 @@ extension _Dashboard on _WorkspaceState {
               Expanded(
                 child: Row(
                   children: [
-                    Expanded(flex: 4, child: planner),
-                    const VerticalDivider(width: 32, color: line),
                     Expanded(
                       flex: 6,
                       child: ListView(
@@ -282,6 +312,16 @@ extension _Dashboard on _WorkspaceState {
                         children: widgets.skip(1).toList(),
                       ),
                     ),
+                    if (showPlanner) ...[
+                      const SizedBox(width: 18),
+                      Expanded(
+                        flex: 4,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: planner,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -310,44 +350,57 @@ extension _Dashboard on _WorkspaceState {
         : diff < 0
         ? '已过 ${-diff} 天'
         : '还有 $diff 天';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        item.pinned ? Icons.push_pin : Icons.event,
-        color: Color(item.color),
-      ),
-      title: Text(
-        item.name,
-        style: TextStyle(color: Color(item.color), fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        [
-          label,
-          ?target,
-          if (item.annual) '每年',
-          if (item.eventId != null)
-            board.blocks[item.eventId]?.title ?? '日程已删除',
-          if (item.taskId != null)
-            board.nodes[item.taskId]?.fields.title ?? '来源不可用',
-          if (item.notes.isNotEmpty) item.notes,
-        ].join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: () => editEvent(item),
-      onLongPress: () => sourceAlerts(item.id!, [Signal.countdown]),
-      trailing: IconButton(
-        tooltip: item.archived ? '恢复倒数日' : '归档倒数日',
-        icon: Icon(
-          item.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: const Color(0xf2ffffff),
+        elevation: .6,
+        shadowColor: const Color(0x55202020),
+        clipBehavior: Clip.antiAlias,
+        borderRadius: taskCorners,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          leading: Icon(
+            item.pinned ? Icons.push_pin : Icons.event,
+            color: Color(item.color),
+          ),
+          title: Text(
+            item.name,
+            style: TextStyle(
+              color: Color(item.color),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            [
+              label,
+              ?target,
+              if (item.annual) '每年',
+              if (item.eventId != null)
+                board.blocks[item.eventId]?.title ?? '日程已删除',
+              if (item.taskId != null)
+                board.nodes[item.taskId]?.fields.title ?? '来源不可用',
+              if (item.notes.isNotEmpty) item.notes,
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: () => editEvent(item),
+          onLongPress: () => sourceAlerts(item.id!, [Signal.countdown]),
+          trailing: IconButton(
+            tooltip: item.archived ? '恢复倒数日' : '归档倒数日',
+            icon: Icon(
+              item.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+            ),
+            onPressed: () async {
+              try {
+                await store.saveCountdown(item.archive(!item.archived));
+              } catch (e) {
+                notify(messageFor(e));
+              }
+            },
+          ),
         ),
-        onPressed: () async {
-          try {
-            await store.saveCountdown(item.archive(!item.archived));
-          } catch (e) {
-            notify(messageFor(e));
-          }
-        },
       ),
     );
   }

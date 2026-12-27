@@ -2,11 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/inbox.dart';
 import 'navigation.dart';
+import '../domain/tasks.dart' show calendarDay;
 
 class Composer extends StatefulWidget {
-  const Composer({super.key, required this.add, required this.onSaved});
+  const Composer({
+    super.key,
+    required this.today,
+    required this.add,
+    required this.onSaved,
+  });
 
-  final Future<void> Function(TaskTitle) add;
+  final Future<void> Function(TaskTitle, String?) add;
+  final DateTime today;
   final VoidCallback onSaved;
 
   @override
@@ -16,6 +23,20 @@ class Composer extends StatefulWidget {
 class _ComposerState extends State<Composer> {
   final controller = TextEditingController();
   final focus = FocusNode();
+  String? due;
+  Future<void> pickDue() async {
+    final date = await showDatePicker(
+      context: context,
+      currentDate: widget.today,
+      initialDate: due == null ? widget.today : DateTime.parse(due!),
+      firstDate: DateTime(1),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (!mounted) return;
+    if (date != null) setState(() => due = calendarDay(date));
+    focus.requestFocus();
+  }
+
   bool busy = false;
   bool failed = false;
 
@@ -33,8 +54,9 @@ class _ComposerState extends State<Composer> {
       failed = false;
     });
     try {
-      await widget.add(TaskTitle(controller.text));
+      await widget.add(TaskTitle(controller.text), due);
       if (!mounted) return;
+      due = null;
       controller.clear();
       widget.onSaved();
     } catch (_) {
@@ -49,6 +71,7 @@ class _ComposerState extends State<Composer> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -66,20 +89,42 @@ class _ComposerState extends State<Composer> {
                 },
                 style: const TextStyle(fontSize: 15, color: ink),
                 decoration: InputDecoration(
-                  hintText: '输入任务标题，按 Enter 添加',
-                  hintStyle: const TextStyle(color: muted, fontSize: 14),
-                  prefixIcon: const Icon(
-                    Icons.edit_outlined,
-                    size: 19,
-                    color: muted,
+                  hintText: '添加任务',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (due != null && MediaQuery.sizeOf(context).width > 550)
+                        Text(due!, style: small),
+                      IconButton(
+                        tooltip: due ?? '设置截止日期',
+                        onPressed: busy ? null : pickDue,
+                        icon: Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                          color: due != null ? accent : muted,
+                        ),
+                      ),
+                      if (due != null)
+                        IconButton(
+                          tooltip: '清除截止日期',
+                          onPressed: busy
+                              ? null
+                              : () => setState(() => due = null),
+                          icon: const Icon(Icons.close, size: 16),
+                        ),
+                    ],
                   ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  hintStyle: const TextStyle(color: muted, fontSize: 14),
+                  prefixIcon: Icon(Icons.add, size: 24, color: accent),
                   enabledBorder: OutlineInputBorder(
                     borderSide: const BorderSide(color: line),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(5),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: accent, width: 1.5),
-                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: accent, width: 1.5),
+                    borderRadius: BorderRadius.circular(5),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     vertical: 16,
@@ -88,27 +133,37 @@ class _ComposerState extends State<Composer> {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+
             ValueListenableBuilder(
               valueListenable: controller,
-              builder: (_, value, child) => FilledButton.icon(
-                onPressed: busy || value.text.trim().isEmpty ? null : submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(96, 50),
-                  backgroundColor: accent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                icon: Icon(failed ? Icons.refresh : Icons.add, size: 19),
-                label: Text(
-                  busy
-                      ? '保存中'
-                      : failed
-                      ? '重试'
-                      : '添加',
-                ),
-              ),
+              builder: (_, value, child) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: FilledButton.icon(
+                        onPressed: busy || value.text.trim().isEmpty
+                            ? null
+                            : submit,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(96, 50),
+                          backgroundColor: accent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                        icon: Icon(
+                          failed ? Icons.refresh : Icons.add,
+                          size: 19,
+                        ),
+                        label: Text(
+                          busy
+                              ? '保存中'
+                              : failed
+                              ? '重试'
+                              : '添加',
+                        ),
+                      ),
+                    ),
             ),
           ],
         ),

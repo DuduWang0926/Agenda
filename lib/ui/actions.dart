@@ -121,7 +121,21 @@ extension _Actions on _WorkspaceState {
     }
   }
 
-  Future<void> showTaskPanel(TaskNode initial) async {
+  Future<void> addChild(TaskNode parent, String title) async {
+    await store.createTask(
+      TaskFields(title),
+      listId: parent.listId,
+      parentId: parent.id,
+    );
+  }
+
+  Future<void> showTaskPanel(TaskNode initial, {bool addStep = false}) async {
+    if (canDock && ModalRoute.of(context)!.isCurrent) {
+      childRequest = addStep ? childRequest + 1 : 0;
+      docked = (initial.id, initial.stage);
+      repaint();
+      return;
+    }
     final scale = MediaQuery.textScalerOf(context);
     final previous = selection;
     selection = initial.id;
@@ -131,7 +145,7 @@ extension _Actions on _WorkspaceState {
         context: context,
         barrierDismissible: true,
         barrierLabel: '关闭任务详情',
-        barrierColor: const Color(0x99000000),
+        barrierColor: const Color(0x22000000),
         transitionDuration: const Duration(milliseconds: 240),
         transitionBuilder: (_, animation, _, child) => SlideTransition(
           position: Tween<Offset>(
@@ -172,6 +186,8 @@ extension _Actions on _WorkspaceState {
                                 .copyWith(textScaler: scale),
                             child: TaskDetail(
                               key: ValueKey(task.id),
+                              addChild: addChild,
+                              childRequest: addStep ? 1 : 0,
                               saveInline: saveInline,
                               today: day.date,
                               node: task,
@@ -206,6 +222,14 @@ extension _Actions on _WorkspaceState {
     final id = node.id;
     try {
       switch (action) {
+        case Command.star:
+          await saveInline(
+            node,
+            node.fields.withPlan(
+              node.fields.planned,
+              starred: !node.fields.important,
+            ),
+          );
         case Command.depends:
           await dependencies(node);
         case Command.work:
@@ -243,47 +267,30 @@ extension _Actions on _WorkspaceState {
           await store.edit(node, updated);
           if (conflicts.isNotEmpty) notify(conflicts.join(' · '));
         case Command.child:
+          await showTaskPanel(node, addStep: true);
         case Command.edit:
-          final child = action == Command.child;
-          final scope = !child && board.membership.containsKey(id)
+          final scope = board.membership.containsKey(id)
               ? await chooseScope(context)
               : Scope.once;
           if (!mounted || scope == null) return;
-          String? newId;
-          final ok = await showDialog<bool>(
+          await showDialog<bool>(
             context: context,
             barrierDismissible: false,
             builder: (_) => TaskEditor(
               today: () => local(widget.clock().toUtc()),
               displayZone: board.settings.zone,
-              heading: child ? '添加子任务' : '编辑任务',
-              fields: child ? const TaskFields('') : node.fields,
-              parent: child ? node.fields : board.nodes[node.parentId]?.fields,
-              children: child ? const [] : board.children[id] ?? const [],
-              save: (fields) async {
-                if (child) {
-                  newId = await store.createTask(
-                    fields,
-                    listId: node.listId,
-                    parentId: id,
-                  );
-                } else {
-                  await store.edit(node, fields, scope: scope);
-                }
-              },
+              heading: '编辑任务',
+              fields: node.fields,
+              parent: board.nodes[node.parentId]?.fields,
+              children: board.children[id] ?? const [],
+              save: (fields) => store.edit(node, fields, scope: scope),
             ),
           );
-          if (ok == true &&
-              mounted &&
-              child &&
-              ModalRoute.of(context)!.isCurrent) {
-            reveal(newId!, node.listId);
-          }
         case Command.move:
           final dest = await destination(context, board, node);
           if (dest == null || !mounted) return;
           await store.move(id, dest.$1, dest.$2);
-          if (mounted) reveal(id, dest.$1);
+          if (mounted && docked == null) reveal(id, dest.$1);
         case Command.up:
         case Command.down:
           await store.reorder(id, action == Command.up ? -1 : 1);
@@ -310,7 +317,7 @@ extension _Actions on _WorkspaceState {
             Transition.complete,
             cancelFuture: cancel,
           );
-          if (completionSound) unawaited(playCompletion());
+          if (pack != null && completionSound) unawaited(playCompletion());
           notify(
             '已完成 · ${node.fields.title}',
             undo: () {

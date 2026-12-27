@@ -56,14 +56,17 @@ class TaskFields {
   final int priority;
   final bool important;
 
-  TaskFields withPlan(String? date) => TaskFields(
-    title,
+  TaskFields withTitle(String value) => _copy(value, planned, important);
+  TaskFields withPlan(String? date, {bool? starred}) =>
+      _copy(title, date, starred ?? important);
+  TaskFields _copy(String value, String? date, bool starred) => TaskFields(
+    value,
     planned: date,
     due: due,
     dueTime: dueTime,
     zone: zone,
     priority: priority,
-    important: important,
+    important: starred,
     tags: tags,
     notes: notes,
     links: links,

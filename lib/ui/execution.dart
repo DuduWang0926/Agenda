@@ -48,7 +48,14 @@ extension _ExecutionUI on _WorkspaceState {
             width: 440,
             child: SingleChildScrollView(
               child: Composer(
-                add: store.add,
+                today: day.date,
+                add: (title, due) async {
+                  if (due == null) {
+                    await store.add(title);
+                  } else {
+                    await store.createTask(TaskFields(title.value, due: due));
+                  }
+                },
                 onSaved: () => Navigator.pop(ctx),
               ),
             ),
