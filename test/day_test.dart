@@ -60,7 +60,7 @@ void main() {
     final d = await view();
     expect(d.board.rows().single.node.id, id);
     expect(d.visibleCount, 0);
-    expect(d.ids(Filter.important), {id});
+    expect(d.board.nodes[id]!.fields.important, isTrue);
     expect(d.ids(Filter.week), isEmpty);
     expect((await view(offset: 1)).ids(Filter.week), {id});
     expect(d.ids(Filter.month), {id});

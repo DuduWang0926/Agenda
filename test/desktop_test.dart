@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -48,11 +49,69 @@ void main() {
     });
   }
 
+  Directory testPack() {
+    const installed = String.fromEnvironment('AGENDA_TEST_PACK');
+    if (installed.isNotEmpty) return Directory(installed);
+    final dir = Directory.systemTemp.createTempSync('agenda-style-fixture-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final manifest = <String, List<Object>>{};
+    for (var i = 0; i < 9; i++) {
+      final id = ['beach', 'sea', 'a', 'b', 'c', 'd', 'e', 'f', 'g'][i];
+      manifest[id] = [
+        i == 0
+            ? '海滩'
+            : i == 1
+            ? '海洋'
+            : id,
+        'photo',
+      ];
+      for (final suffix in ['', '_thumb']) {
+        File('${dir.path}/$id$suffix.jpg').writeAsBytesSync(
+          base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+          ),
+        );
+      }
+    }
+    for (final id in ['ga', 'gb', 'gc', 'gd', 'ge', 'gf', 'gg']) {
+      manifest[id] = [
+        id == 'ga' ? '蓝色渐变' : id,
+        'gradient',
+        0xffaaaaaa,
+        0xffcccccc,
+      ];
+    }
+    for (final id in ['white', 'la', 'lb', 'lc', 'ld', 'le', 'lf', 'lg']) {
+      manifest[id] = [
+        id == 'white'
+            ? '白底蓝字'
+            : id == 'la'
+            ? '浅绿'
+            : id,
+        'light',
+        0xffffffff,
+        0xff3655b3,
+      ];
+    }
+    File('${dir.path}/completed.wav').writeAsBytesSync(List.filled(48, 0));
+    File('${dir.path}/themes.json').writeAsStringSync(jsonEncode(manifest));
+    return dir;
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> show(
     WidgetTester t, {
     bool child = false,
     bool home = false,
     File? layout,
+    bool withPack = false,
+    Directory? directory,
   }) async {
     tester = t;
     now = DateTime.utc(2026, 12, 23);
@@ -79,6 +138,8 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          if (withPack || directory != null)
+            styleDirectoryProvider.overrideWithValue(directory ?? testPack()),
           layoutFileProvider.overrideWithValue(layout),
           backupFilesProvider.overrideWithValue(MemoryFiles()),
           clockProvider.overrideWithValue(() => now),
@@ -88,16 +149,14 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    if (withPack) {
+      await tap(find.text('设置').first);
+      await tap(find.text('MSToDo Style DLC'));
+      expect(find.textContaining('已启用 · 24'), findsOneWidget);
+    }
     if (home) return;
     await t.tap(find.text('总任务'));
     await t.pumpAndSettle();
-  }
-
-  Future<void> tap(Finder finder) async {
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
   }
 
   Finder detail(String text) =>
@@ -107,6 +166,57 @@ void main() {
   );
   Board read() =>
       tester.widget<SideNavigation>(find.byType(SideNavigation)).board;
+
+  desktopTest('右键标星和总任务快速添加，日程面板可收起', (t) async {
+    await show(t);
+    await t.tap(find.text('整理实习材料'), buttons: 2);
+    await t.pumpAndSettle();
+    await tap(find.text('标为重要'));
+    expect(read().nodes[root]!.fields.important, isTrue);
+    expect(find.text('已计划'), findsNothing);
+    await t.enterText(find.byType(TextField), '测试录入');
+    await tap(find.byTooltip('设置截止日期'));
+    await tap(find.text('确定').last);
+    await tap(find.text('添加'));
+    final item = read().nodes.values.singleWhere(
+      (n) => n.fields.title == '测试录入',
+    );
+    expect(item.fields.due, '2026-12-23');
+    expect(item.fields.planned, isNull);
+    expect(find.byTooltip('设置截止日期'), findsOneWidget);
+    await tap(find.text('我的一天').first);
+    await tap(find.byTooltip('隐藏今日日程'));
+    expect(find.text('今日日程'), findsNothing);
+    await tap(find.byTooltip('显示今日日程'));
+    expect(find.text('今日日程'), findsOneWidget);
+  });
+
+  desktopTest('星标、并排详情和快捷搜索', (t) async {
+    await show(t, child: true);
+    await tap(find.byTooltip('标为重要').first);
+    expect(read().nodes[root]!.fields.important, isTrue);
+    expect(find.text('重要'), findsNothing);
+    expect(find.text('整理实习材料'), findsOneWidget);
+    expect(find.text('已计划'), findsNothing);
+    await tap(find.text('整理实习材料').first);
+    expect(
+      t.getRect(find.byType(TaskDetail)).left,
+      greaterThanOrEqualTo(t.getRect(find.byType(TaskRow).first).right),
+    );
+    await tap(detail('添加到“我的一天”'));
+    expect(read().nodes[root]!.fields.planned, '2026-12-23');
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.byType(TaskDetail), findsNothing);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pumpAndSettle();
+    expect(find.byTooltip('关闭搜索'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '摘要');
+    await t.pumpAndSettle();
+    expect(find.text('整理实习材料'), findsOneWidget);
+  });
 
   desktopTest('我的一天连续缩窄再拉宽后仍可切换页面', (t) async {
     await show(t, home: true);
@@ -128,6 +238,8 @@ void main() {
 
   desktopTest('详情从右侧滑入，保持列表宽度，蒙层与 Esc 关闭', (t) async {
     await show(t, child: true);
+    t.view.physicalSize = const Size(1040, 850);
+    await t.pumpAndSettle();
     final row = find.byType(TaskRow).first;
     final before = t.getRect(row);
     final panel = find.byKey(const ValueKey('task-panel'));
@@ -138,12 +250,14 @@ void main() {
     await t.pumpAndSettle();
     final opened = t.getRect(panel);
     expect(moving.left, greaterThan(opened.left));
-    expect(opened.right, 1280);
+    expect(opened.right, 1040);
     expect(opened.height, 850);
     expect(opened.left, lessThan(before.right));
     expect(t.getRect(row), before);
     expect(detail('子项'), findsOneWidget);
     await tap(detail('子项'));
+    expect(detail('总任务 / 整理实习材料 / 子项'), findsNothing);
+    await tap(find.byTooltip('打开子任务：子项'));
     expect(detail('总任务 / 整理实习材料 / 子项'), findsOneWidget);
     await tap(find.byType(CloseButton).last);
     await t.tapAt(const Offset(100, 250));
@@ -161,6 +275,120 @@ void main() {
     expect(t.getRect(panel).left, greaterThan(0));
     await tap(find.byType(CloseButton));
     expect(panel, findsNothing);
+  });
+
+  desktopTest('未安装时仅有两套基础主题，启用失败有提示', (t) async {
+    final dir = Directory.systemTemp.createTempSync('agenda-no-pack-');
+    addTearDown(dir.deleteSync);
+    await show(t, directory: dir);
+    await tap(find.byTooltip('更换背景'));
+    expect(find.byTooltip('Agenda 绿'), findsOneWidget);
+    expect(find.byTooltip('经典蓝'), findsOneWidget);
+    expect(find.text('DLC'), findsNWidgets(24));
+    expect(find.byTooltip('海滩'), findsNothing);
+    await tap(find.byTooltip('关闭'));
+    await tap(find.text('设置').first);
+    await tap(find.text('MSToDo Style DLC'));
+    expect(find.textContaining('文件缺失或无效'), findsOneWidget);
+    expect(find.widgetWithText(SwitchListTile, '任务完成提示音'), findsNothing);
+  });
+
+  desktopTest('文件存在也需主动启用，关闭后扩展主题与音效均不可用', (t) async {
+    await show(t, directory: testPack());
+    await tap(find.text('设置').first);
+    expect(find.widgetWithText(SwitchListTile, '任务完成提示音'), findsNothing);
+    await t.tap(find.text('MSToDo Style DLC'));
+    await t.pumpAndSettle();
+    await tap(find.text('全局主题'));
+    await tap(find.byTooltip('海滩'));
+    expect(find.text('海滩'), findsOneWidget);
+    await t.tap(find.text('MSToDo Style DLC'));
+    await t.pumpAndSettle();
+    expect(find.text('Agenda 绿'), findsOneWidget);
+    expect(find.widgetWithText(SwitchListTile, '任务完成提示音'), findsNothing);
+    await t.tap(find.text('MSToDo Style DLC'));
+    await t.pumpAndSettle();
+    expect(find.text('海滩'), findsOneWidget);
+  });
+
+  desktopTest('主题色板、卡片密度和日历毛玻璃', (t) async {
+    await show(t, withPack: true);
+    expect(t.getSize(find.byType(TaskRow).first).height, 54);
+    Future<void> choose(String name) async {
+      await tap(find.byTooltip('更换背景'));
+      await tap(find.byTooltip(name));
+    }
+
+    await choose('Agenda 绿');
+    expect(
+      Theme.of(t.element(find.byType(TaskRow).first)).colorScheme.primary,
+      const Color(0xff096d62),
+    );
+    await choose('白底蓝字');
+    expect(
+      Theme.of(t.element(find.byType(TaskRow).first)).colorScheme.primary,
+      accent,
+    );
+    await tap(find.text('日历').first);
+    await choose('海洋');
+    expect(find.byKey(const ValueKey('calendar-glass')), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsWidgets);
+    for (final page in ['倒数日', '统计', '设置', '已完成', '未完成存档', '历史项目', '回收站']) {
+      await tap(find.text(page).first);
+      await choose(page == '倒数日' ? '浅绿' : '蓝色渐变');
+    }
+  });
+
+  desktopTest('统一主题、单页覆盖及全屏玻璃', (t) async {
+    await show(t, withPack: true);
+    await tap(find.text('设置').first);
+    await tap(find.text('全局主题'));
+    await tap(find.byTooltip('Agenda 绿'));
+    expect(find.text('Agenda 绿'), findsOneWidget);
+    await tap(find.text('日历').first);
+    final glass = find.byKey(const ValueKey('calendar-glass'));
+    expect(t.getRect(glass), const Rect.fromLTRB(246, 0, 1280, 850));
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.byTooltip('海滩'));
+    await tap(find.text('设置').first);
+    expect(find.text('自定义'), findsOneWidget);
+    await tap(find.text('总任务').first);
+    expect(
+      Theme.of(t.element(find.byType(TaskRow).first)).colorScheme.primary,
+      const Color(0xff096d62),
+    );
+    await tap(find.text('统计').first);
+    expect(
+      t.getRect(find.byType(BackdropFilter).first),
+      const Rect.fromLTRB(246, 0, 1280, 850),
+    );
+    await tap(find.text('日历').first);
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.text('跟随全局主题'));
+    await tap(find.text('设置').first);
+    expect(find.text('Agenda 绿'), findsOneWidget);
+  });
+
+  desktopTest('背景独立保存，切换列表与恢复默认', (t) async {
+    final dir = Directory.systemTemp.createTempSync('agenda-background-');
+    final file = File('${dir.path}/desktop-layout.json');
+    addTearDown(() {
+      if (file.existsSync()) file.deleteSync();
+      dir.deleteSync();
+    });
+    await show(t, withPack: true, layout: file);
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.byTooltip('海滩'));
+    expect(file.readAsStringSync(), contains('beach'));
+    await tap(find.text('学业').first);
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.byTooltip('经典蓝'));
+    expect(file.readAsStringSync(), contains('blue'));
+    expect(file.readAsStringSync(), contains('beach'));
+    await tap(find.byTooltip('更换背景'));
+    await tap(find.text('恢复默认背景'));
+    expect(file.readAsStringSync(), isNot(contains('blue')));
+    expect(file.readAsStringSync(), contains('beach'));
   });
 
   desktopTest('导航栏偏好，重新挂载后保持折叠', (t) async {
@@ -216,7 +444,7 @@ void main() {
       return call.method == 'configure' ? 0 : null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await show(t);
+    await show(t, withPack: true);
     await tap(find.byType(Checkbox).first);
     expect(played, 0);
     await tap(find.text('撤销'));
@@ -262,7 +490,7 @@ void main() {
     await show(t, home: true);
     final heading = find.byKey(const ValueKey('page-title'));
     final origin = t.getTopLeft(heading);
-    expect(origin.dx, 242);
+    expect(origin.dx, 270);
     expect(origin.dy, lessThan(24));
     for (final width in [1600.0, 1050.0, 900.0]) {
       t.view.physicalSize = Size(width, 800);
@@ -288,7 +516,7 @@ void main() {
     await show(t, home: true);
     expect(find.textContaining('收件箱'), findsNothing);
     final field = find.byWidgetPredicate(
-      (w) => w is TextField && w.decoration?.hintText == '输入任务标题，按 Enter 添加',
+      (w) => w is TextField && w.decoration?.hintText == '添加任务',
     );
     Future<TaskNode> add(String title) async {
       expect(t.getTopLeft(field).dy, greaterThan(700));
@@ -444,11 +672,54 @@ void main() {
     expect(find.text('子项一'), findsOneWidget);
   });
 
+  desktopTest('右键添加子任务可连续输入，改名保留其他字段', (t) async {
+    await show(t);
+    await t.tap(find.text('整理实习材料'), buttons: 2);
+    await t.pumpAndSettle();
+    await tap(find.text('添加子任务'));
+    final field = find.byKey(const ValueKey('new-child'));
+    expect(t.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+    for (final name in ['附件一', '附件二']) {
+      await t.enterText(field, name);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(field).controller!.text, isEmpty);
+      expect(t.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+    }
+    expect(read().children[root], hasLength(2));
+    final first = read().children[root]!.firstWhere(
+      (c) => c.fields.title == '附件一',
+    );
+    await store.edit(
+      first,
+      const TaskFields('附件一', notes: '留存', important: true, minutes: 15),
+    );
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(ValueKey(('rename', first.id))), '资料一');
+    await tap(field);
+    final updated = read().nodes[first.id]!.fields;
+    expect(updated.title, '资料一');
+    expect(updated.notes, '留存');
+    expect(updated.important, isTrue);
+    expect(updated.minutes, 15);
+  });
+
   desktopTest('详情抽屉：编辑时冲突提示不拦截，子任务折叠、移动和历史', (t) async {
     await show(t);
     await tap(find.text('整理实习材料').first);
-    await tap(detail('添加子任务'));
-    await t.enterText(input('标题'), '核对附件');
+    final field = find.byKey(const ValueKey('new-child'));
+    await t.enterText(field, '核对');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    final childId = read().children[root]!.single.id;
+    await tap(detail('核对'));
+    await t.enterText(find.byKey(ValueKey(('rename', childId))), '核对附件');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(read().children[root]!.single.fields.title, '核对附件');
+    await tap(find.byTooltip('打开子任务：核对附件'));
+    await tap(detail('编辑'));
     await t.enterText(input('计划日期'), '2026-12-26');
     await t.enterText(input('截止日期'), '2026-12-25');
     await t.pumpAndSettle();
@@ -543,7 +814,9 @@ void main() {
   });
   desktopTest('P03 半年后的考试、倒数日归档和周月切换', (t) async {
     await show(t, home: true);
+    expect(find.text('新建倒数日'), findsNothing);
     await tap(find.text('倒数日'));
+    expect(find.byType(BackdropFilter), findsNothing);
     await tap(find.text('新建倒数日'));
     await t.enterText(input('名称'), '期末考试');
     await t.enterText(input('目标日期'), '2027-06-23');

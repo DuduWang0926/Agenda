@@ -4,13 +4,18 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import 'feeds.dart';
 import '../storage/database.dart';
 import '../storage/local_inbox.dart';
 
 Future<Directory> _dataDirectory() async {
   final override = Platform.environment['AGENDA_DATA_DIR'];
   if (override == null || override.isEmpty) {
-    return getApplicationSupportDirectory();
+    final base = await getApplicationSupportDirectory();
+    if (localTest) {
+      return Directory('${base.path}/LocalTest').create(recursive: true);
+    }
+    return base;
   }
   return Directory(override).create(recursive: true);
 }

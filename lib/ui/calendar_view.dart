@@ -231,7 +231,7 @@ class _PlannerState extends State<_Planner> {
     );
     final views = DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xfff1f5f4),
+        color: const Color(0xffeef2fb),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(
@@ -245,7 +245,7 @@ class _PlannerState extends State<_Planner> {
                 label: Text(['日', '周', '月', '日程列表'][i]),
                 labelStyle: TextStyle(
                   fontSize: 13,
-                  color: mode == i ? accent : muted,
+                  color: mode == i ? w.pageAccent : muted,
                   fontWeight: mode == i ? FontWeight.bold : FontWeight.normal,
                 ),
                 side: BorderSide.none,
@@ -342,8 +342,8 @@ class _PlannerState extends State<_Planner> {
         ),
         chipTheme: theme.chipTheme.copyWith(
           side: BorderSide.none,
-          backgroundColor: const Color(0xfff1f5f4),
-          selectedColor: mint,
+          backgroundColor: const Color(0xffeef2fb),
+          selectedColor: w.pageAccent.withValues(alpha: .13),
           padding: const EdgeInsets.symmetric(horizontal: 2),
           labelStyle: const TextStyle(fontSize: 13, color: ink),
         ),
@@ -483,10 +483,10 @@ class _PlannerState extends State<_Planner> {
               ];
               return Material(
                 color: key == day.today
-                    ? mint
+                    ? w.pageAccent.withValues(alpha: .13)
                     : d.month == date.month
-                    ? Colors.white
-                    : const Color(0xfff4f6f6),
+                    ? const Color(0x20ffffff)
+                    : const Color(0x18667589),
                 child: InkWell(
                   onTap: () => jump(d, view: 0),
                   child: Container(
@@ -568,7 +568,9 @@ class _PlannerState extends State<_Planner> {
                           child: Text(
                             '${calendarDay(d).substring(5)} ${weekday(d)}',
                             style: TextStyle(
-                              color: calendarDay(d) == day.today ? accent : ink,
+                              color: calendarDay(d) == day.today
+                                  ? w.pageAccent
+                                  : ink,
                             ),
                           ),
                         ),
@@ -716,7 +718,7 @@ class _PlannerState extends State<_Planner> {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
         child: Text(
           label,
-          style: const TextStyle(color: accent, fontWeight: FontWeight.w600),
+          style: TextStyle(color: w.pageAccent, fontWeight: FontWeight.w600),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),

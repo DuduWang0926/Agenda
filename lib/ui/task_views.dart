@@ -4,8 +4,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../domain/tasks.dart';
 import 'navigation.dart';
+import '../platform/feeds.dart' show localTest;
+
+const taskCorners = BorderRadius.all(Radius.circular(5));
 
 enum Command {
+  star('标为重要', Icons.star_border),
   depends('前置任务', Icons.account_tree_outlined),
   work('记录投入', Icons.timer_outlined),
   alerts('提醒', Icons.notifications_none),
@@ -92,6 +96,7 @@ class TaskRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     final n = row.node, f = n.fields, p = board.progress(n.id);
     final warnings = f.conflicts(board.nodes[n.parentId]?.fields);
     final subtitle = [
@@ -106,133 +111,177 @@ class TaskRow extends StatelessWidget {
       if (f.minutes != null) '${f.minutes} 分钟',
       if (f.tags.isNotEmpty) '#${f.tags}',
     ].join('   ·   ');
-    return Material(
-      color: selected ? mint : Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: activate,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            4 + row.depth.clamp(0, 5) * 14.0,
-            10,
-            1,
-            10,
-          ),
+    List<PopupMenuEntry<Command>> items() => [
+      for (final c in [
+        if (board.isActive(n)) Command.star,
+        ...commands(board, n),
+      ])
+        PopupMenuItem(
+          value: c,
+          height: 38,
           child: Row(
             children: [
-              if (row.expandable)
-                IconButton(
-                  tooltip: collapsed ? '展开' : '折叠',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: toggle,
-                  icon: Icon(
-                    collapsed ? Icons.chevron_right : Icons.expand_more,
-                    size: 18,
-                  ),
-                )
-              else
-                const SizedBox(width: 32),
-              if (board.isActive(n) || n.stage == Stage.done)
-                Tooltip(
-                  message: n.stage == Stage.done ? '撤销完成' : '标记完成',
-                  child: Checkbox(
-                    value: n.stage == Stage.done,
-                    shape: const CircleBorder(),
-                    visualDensity: VisualDensity.compact,
-                    onChanged: (_) => perform(
-                      n,
-                      n.stage == Stage.done ? Command.undo : Command.complete,
-                    ),
-                  ),
-                )
-              else
-                Icon(
-                  n.stage == Stage.trash
-                      ? Icons.delete_outline
-                      : Icons.inventory_2_outlined,
-                  size: 18,
-                  color: muted,
-                ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      f.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: selected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                        color: ink,
-                        fontSize: 15,
-                      ),
-                    ),
-                    if (subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                  ],
-                ),
+              Icon(
+                c.icon,
+                size: 17,
+                color: c == Command.delete ? warning : muted,
               ),
-              if (warnings.isNotEmpty)
-                Tooltip(
-                  message: warnings.join('\n'),
-                  child: const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 18,
-                    color: warning,
-                  ),
-                ),
-              if (f.important)
-                const Icon(
-                  Icons.star_rounded,
-                  size: 20,
-                  color: Color(0xffce8708),
-                ),
-              if (p != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Text(
-                    progressLabel(p),
-                    style: const TextStyle(
-                      color: accent,
-                      fontWeight: FontWeight.bold,
+              const SizedBox(width: 12),
+              Text(c == Command.star && f.important ? '取消重要' : c.label),
+            ],
+          ),
+        ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: GestureDetector(
+        onSecondaryTapDown: (details) async {
+          final overlay =
+              Overlay.of(context).context.findRenderObject()! as RenderBox;
+          final point = overlay.globalToLocal(details.globalPosition);
+          final action = await showMenu<Command>(
+            context: context,
+            position: RelativeRect.fromRect(
+              point & Size.zero,
+              Offset.zero & overlay.size,
+            ),
+            items: items(),
+          );
+          if (context.mounted && action != null) perform(n, action);
+        },
+        child: Material(
+          color: selected
+              ? Color.alphaBlend(accent.withValues(alpha: .14), Colors.white)
+              : const Color(0xf2ffffff),
+          elevation: 0.6,
+          shadowColor: const Color(0x55202020),
+          clipBehavior: Clip.antiAlias,
+          borderRadius: taskCorners,
+          child: InkWell(
+            onTap: activate,
+            hoverColor: const Color(0xfff5f7fc),
+            borderRadius: taskCorners,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: EdgeInsets.fromLTRB(
+                4 + row.depth.clamp(0, 5) * 14.0,
+                2,
+                1,
+                2,
+              ),
+              child: Row(
+                children: [
+                  if (row.expandable)
+                    IconButton(
+                      tooltip: collapsed ? '展开' : '折叠',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: toggle,
+                      icon: Icon(
+                        collapsed ? Icons.chevron_right : Icons.expand_more,
+                        size: 18,
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 6),
+                  if (board.isActive(n) || n.stage == Stage.done)
+                    Tooltip(
+                      message: n.stage == Stage.done ? '撤销完成' : '标记完成',
+                      child: Checkbox(
+                        value: n.stage == Stage.done,
+                        shape: const CircleBorder(),
+                        side: BorderSide(color: accent, width: 1.5),
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (_) => perform(
+                          n,
+                          n.stage == Stage.done
+                              ? Command.undo
+                              : Command.complete,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(
+                      n.stage == Stage.trash
+                          ? Icons.delete_outline
+                          : Icons.inventory_2_outlined,
+                      size: 18,
+                      color: muted,
+                    ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          f.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: selected
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: n.stage == Stage.done ? muted : ink,
+                            decoration: n.stage == Stage.done
+                                ? TextDecoration.lineThrough
+                                : null,
+                            fontSize: 14,
+                            height: 1.35,
+                          ),
+                        ),
+                        if (subtitle.isNotEmpty)
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: small.copyWith(height: 1.35),
+                          ),
+                      ],
                     ),
                   ),
-                ),
-              PopupMenuButton<Command>(
-                tooltip: '操作：${f.title}',
-                iconSize: 20,
-                icon: const Icon(Icons.more_horiz),
-                onSelected: (c) => perform(n, c),
-                itemBuilder: (_) => [
-                  for (final c in commands(board, n))
-                    PopupMenuItem(
-                      value: c,
-                      height: 38,
-                      child: Row(
-                        children: [
-                          Icon(
-                            c.icon,
-                            size: 17,
-                            color: c == Command.delete ? warning : muted,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(c.label),
-                        ],
+                  if (warnings.isNotEmpty)
+                    Tooltip(
+                      message: warnings.join('\n'),
+                      child: const Icon(
+                        Icons.warning_amber_rounded,
+                        size: 18,
+                        color: warning,
                       ),
                     ),
+                  if (board.isActive(n) || f.important)
+                    IconButton(
+                      tooltip: f.important ? '取消重要' : '标为重要',
+                      onPressed: board.isActive(n)
+                          ? () => perform(n, Command.star)
+                          : null,
+                      icon: Icon(
+                        f.important
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 23,
+                        color: f.important ? accent : muted,
+                      ),
+                    ),
+                  if (p != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 5),
+                      child: Text(
+                        progressLabel(p),
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  PopupMenuButton<Command>(
+                    tooltip: '操作：${f.title}',
+                    iconSize: 20,
+                    icon: const Icon(Icons.more_horiz),
+                    onSelected: (c) => perform(n, c),
+                    itemBuilder: (_) => items(),
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -248,9 +297,14 @@ class TaskDetail extends StatelessWidget {
     required this.perform,
     required this.local,
     required this.saveInline,
+    required this.addChild,
+    required this.childRequest,
     required this.today,
     required this.openBlock,
+    this.close,
   });
+  final Future<void> Function(TaskNode, String) addChild;
+  final int childRequest;
   final TaskNode node;
   final Board board;
   final TaskCallback perform;
@@ -258,11 +312,13 @@ class TaskDetail extends StatelessWidget {
   final Future<void> Function(TaskNode, TaskFields) saveInline;
   final DateTime today;
   final ValueChanged<Block> openBlock;
+  final VoidCallback? close;
 
   Future<void> open(BuildContext context, String link) async {
     final uri = Uri.tryParse(link);
     try {
-      if (uri != null &&
+      if (!localTest &&
+          uri != null &&
           ['https', 'http'].contains(uri.scheme) &&
           uri.host.isNotEmpty &&
           await launchUrl(uri, mode: LaunchMode.externalApplication)) {
@@ -272,8 +328,11 @@ class TaskDetail extends StatelessWidget {
       /* error shown below */
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('无法打开此网页链接')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(localTest ? '离线测试中，已停用外部链接' : '无法打开此网页链接'),
+        ),
+      );
     }
   }
 
@@ -488,221 +547,373 @@ class TaskDetail extends StatelessWidget {
                 ),
               ),
               if (active) button(Command.edit),
-              const CloseButton(),
+              CloseButton(onPressed: close),
             ],
           ),
         ),
         Expanded(
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
-            children: [
-              group([
-                SelectableText(board.path(node.id), style: small),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    if (active || node.stage == Stage.done) check(node),
-                    Expanded(
-                      child: active
-                          ? _InlineText(
-                              key: ValueKey((node.id, 'title')),
-                              value: f.title,
-                              style: heading,
-                              save: (text) => update(title: text),
-                            )
-                          : SelectableText(
-                              f.title,
-                              style: heading.copyWith(
-                                decoration: node.stage == Stage.done
-                                    ? TextDecoration.lineThrough
-                                    : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                group([
+                  SelectableText(board.path(node.id), style: small),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (active || node.stage == Stage.done) check(node),
+                      Expanded(
+                        child: active
+                            ? _InlineText(
+                                key: ValueKey((node.id, 'title')),
+                                value: f.title,
+                                style: heading,
+                                save: (text) => update(title: text),
+                              )
+                            : SelectableText(
+                                f.title,
+                                style: heading.copyWith(
+                                  decoration: node.stage == Stage.done
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
                               ),
-                            ),
-                    ),
-                    IconButton(
-                      tooltip: f.important ? '取消重要' : '标为重要',
-                      onPressed: active
-                          ? () => update(important: !f.important)
-                          : null,
-                      icon: Icon(
-                        f.important ? Icons.star : Icons.star_border,
-                        color: f.important ? const Color(0xffbd7818) : muted,
                       ),
-                    ),
-                  ],
-                ),
-                for (final child in children)
-                  if (board.isActive(child) || child.stage == Stage.done)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      minLeadingWidth: 0,
-                      leading: check(child),
-                      title: Text(
-                        child.fields.title,
-                        style: TextStyle(
-                          decoration: child.stage == Stage.done
-                              ? TextDecoration.lineThrough
-                              : null,
+                      IconButton(
+                        tooltip: f.important ? '取消重要' : '标为重要',
+                        onPressed: active
+                            ? () => update(important: !f.important)
+                            : null,
+                        icon: Icon(
+                          f.important ? Icons.star : Icons.star_border,
+                          color: f.important ? accent : muted,
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
-                      onTap: () => perform(child, Command.expand),
+                    ],
+                  ),
+                  for (final child in children)
+                    if (board.isActive(child) || child.stage == Stage.done)
+                      Row(
+                        key: ValueKey(child.id),
+                        children: [
+                          check(child),
+                          Expanded(
+                            child: board.isActive(child)
+                                ? _InlineText(
+                                    key: ValueKey(('rename', child.id)),
+                                    value: child.fields.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: ink,
+                                    ),
+                                    save: (text) async {
+                                      if (text.isNotEmpty) {
+                                        await saveInline(
+                                          child,
+                                          child.fields.withTitle(text),
+                                        );
+                                      }
+                                    },
+                                  )
+                                : Text(
+                                    child.fields.title,
+                                    style: const TextStyle(
+                                      decoration: TextDecoration.lineThrough,
+                                      color: muted,
+                                    ),
+                                  ),
+                          ),
+                          IconButton(
+                            tooltip: '打开子任务：${child.fields.title}',
+                            icon: const Icon(Icons.chevron_right, size: 19),
+                            onPressed: () => perform(child, Command.expand),
+                          ),
+                        ],
+                      ),
+                  if (active)
+                    _ChildInput(
+                      key: ValueKey(('add', node.id)),
+                      request: childRequest,
+                      save: (text) => addChild(node, text),
                     ),
-                if (active)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: button(Command.child),
-                  ),
-                if (board.waiting(node.id).isNotEmpty)
-                  Text(
-                    '等待中 · ${board.waiting(node.id).map((id) => board.nodes[id]!.fields.title).join("、")}',
-                    style: const TextStyle(color: warning),
-                  ),
-                if (progress != null) ...[
-                  Text('子任务进度  ${progressLabel(progress)}', style: small),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: progress.$1 / progress.$2,
-                    color: accent,
-                    backgroundColor: line,
-                  ),
-                ],
-              ]),
-              group([
-                if (node.stage != Stage.trash)
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      button(Command.work),
-                      Text('实际 ${board.actual(node.id)} 分钟', style: small),
-                    ],
-                  ),
-                if (active)
-                  Wrap(
-                    children: [
-                      button(Command.move),
-                      button(Command.repeat),
-                      button(Command.depends),
-                      button(Command.alerts),
-                    ],
-                  ),
-                if (active)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: button(Command.schedule),
-                  ),
-                for (final e in board.linked(node.id))
-                  TextButton(
-                    onPressed: () => openBlock(e),
-                    child: Text(
-                      '${e.title} · ${e.label(board.settings)}',
-                      style: const TextStyle(fontSize: 12),
+                  if (board.waiting(node.id).isNotEmpty)
+                    Text(
+                      '等待中 · ${board.waiting(node.id).map((id) => board.nodes[id]!.fields.title).join("、")}',
+                      style: const TextStyle(color: warning),
                     ),
-                  ),
-                if (node.stage == Stage.done) button(Command.undo),
-                if (node.stage == Stage.archived || node.stage == Stage.trash)
-                  button(Command.restore),
-              ]),
-              group([
-                attribute(
-                  '状态',
-                  ['未完成', '已完成', '未完成存档', '回收站'][node.stage.index],
-                  active || node.stage == Stage.done
-                      ? menu(
-                          active ? '未完成' : '已完成',
-                          ['未完成', '已完成', if (active) '未完成存档'],
-                          (i) {
-                            if (i != node.stage.index) {
-                              perform(
-                                node,
-                                [
-                                  Command.undo,
-                                  Command.complete,
-                                  Command.archive,
-                                ][i],
-                              );
-                            }
-                          },
-                        )
-                      : null,
-                ),
-                if (node.stateUs != null)
-                  attribute('状态时间', when(node.stateUs!)),
-                dateField(true),
-                dateField(false),
-                for (final text in warnings)
-                  Text('⚠ $text', style: const TextStyle(color: warning)),
-                attribute(
-                  '优先级',
-                  priorityNames[f.priority],
-                  active
-                      ? menu(priorityNames[f.priority], priorityNames, (i) {
-                          if (i != f.priority) update(priority: i);
-                        })
-                      : null,
-                ),
-                attribute(
-                  '重要',
-                  f.important ? '是' : '否',
-                  active
-                      ? menu(f.important ? '是' : '否', ['否', '是'], (i) {
-                          if ((i == 1) != f.important) {
-                            update(important: i == 1);
-                          }
-                        })
-                      : null,
-                ),
-                attribute(
-                  '预计耗时',
-                  f.minutes == null ? '未设置' : '${f.minutes} 分钟',
-                  active
-                      ? _InlineText(
-                          key: ValueKey((node.id, 'minutes')),
-                          value: f.minutes?.toString() ?? '',
-                          save: (text) => update(minutes: text),
-                        )
-                      : null,
-                ),
-                if (f.tags.isNotEmpty) attribute('标签', f.tags),
-                if (f.notes.isNotEmpty) ...[
-                  const Divider(color: line, height: 24),
-                  const Text('备注', style: small),
-                  const SizedBox(height: 6),
-                  MarkdownBody(
-                    data: f.notes,
-                    selectable: true,
-                    imageBuilder: (uri, title, alt) => Text(alt ?? '图片'),
-                    onTapLink: (_, href, _) => open(context, href ?? ''),
-                  ),
-                ],
-                for (final link
-                    in f.links.split('\n').where((l) => l.trim().isNotEmpty))
-                  TextButton.icon(
-                    onPressed: () => open(context, link.trim()),
-                    icon: const Icon(Icons.link, size: 16),
-                    label: Text(link),
-                  ),
-              ]),
-              group([
-                attribute('创建时间', when(node.createdUs)),
-                Wrap(
-                  children: [
-                    if (active) ...[
-                      button(Command.complete),
-                      button(Command.archive),
-                    ],
-                    button(Command.history),
-                    if (commands(board, node).contains(Command.delete))
-                      button(Command.delete),
+                  if (progress != null) ...[
+                    Text('子任务进度  ${progressLabel(progress)}', style: small),
+                    const SizedBox(height: 6),
+                    LinearProgressIndicator(
+                      value: progress.$1 / progress.$2,
+                      color: accent,
+                      backgroundColor: line,
+                    ),
                   ],
-                ),
-              ]),
-            ],
+                ]),
+                if (active)
+                  group([
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(
+                        Icons.wb_sunny_outlined,
+                        color: accent,
+                      ),
+                      title: Text(
+                        f.planned == calendarDay(today)
+                            ? '从“我的一天”移除'
+                            : '添加到“我的一天”',
+                        style: const TextStyle(color: accent),
+                      ),
+                      onTap: () => perform(
+                        node,
+                        f.planned == calendarDay(today)
+                            ? Command.clear
+                            : Command.today,
+                      ),
+                    ),
+                  ]),
+                group([
+                  if (node.stage != Stage.trash)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        button(Command.work),
+                        Text('实际 ${board.actual(node.id)} 分钟', style: small),
+                      ],
+                    ),
+                  if (active)
+                    Wrap(
+                      children: [
+                        button(Command.move),
+                        button(Command.repeat),
+                        button(Command.depends),
+                        button(Command.alerts),
+                      ],
+                    ),
+                  if (active)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: button(Command.schedule),
+                    ),
+                  for (final e in board.linked(node.id))
+                    TextButton(
+                      onPressed: () => openBlock(e),
+                      child: Text(
+                        '${e.title} · ${e.label(board.settings)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  if (node.stage == Stage.done) button(Command.undo),
+                  if (node.stage == Stage.archived || node.stage == Stage.trash)
+                    button(Command.restore),
+                ]),
+                group([
+                  attribute(
+                    '状态',
+                    ['未完成', '已完成', '未完成存档', '回收站'][node.stage.index],
+                    active || node.stage == Stage.done
+                        ? menu(
+                            active ? '未完成' : '已完成',
+                            ['未完成', '已完成', if (active) '未完成存档'],
+                            (i) {
+                              if (i != node.stage.index) {
+                                perform(
+                                  node,
+                                  [
+                                    Command.undo,
+                                    Command.complete,
+                                    Command.archive,
+                                  ][i],
+                                );
+                              }
+                            },
+                          )
+                        : null,
+                  ),
+                  if (node.stateUs != null)
+                    attribute('状态时间', when(node.stateUs!)),
+                  dateField(true),
+                  dateField(false),
+                  for (final text in warnings)
+                    Text('⚠ $text', style: const TextStyle(color: warning)),
+                  attribute(
+                    '优先级',
+                    priorityNames[f.priority],
+                    active
+                        ? menu(priorityNames[f.priority], priorityNames, (i) {
+                            if (i != f.priority) update(priority: i);
+                          })
+                        : null,
+                  ),
+                  attribute(
+                    '重要',
+                    f.important ? '是' : '否',
+                    active
+                        ? menu(f.important ? '是' : '否', ['否', '是'], (i) {
+                            if ((i == 1) != f.important) {
+                              update(important: i == 1);
+                            }
+                          })
+                        : null,
+                  ),
+                  attribute(
+                    '预计耗时',
+                    f.minutes == null ? '未设置' : '${f.minutes} 分钟',
+                    active
+                        ? _InlineText(
+                            key: ValueKey((node.id, 'minutes')),
+                            value: f.minutes?.toString() ?? '',
+                            save: (text) => update(minutes: text),
+                          )
+                        : null,
+                  ),
+                  if (f.tags.isNotEmpty) attribute('标签', f.tags),
+                  if (f.notes.isNotEmpty) ...[
+                    const Divider(color: line, height: 24),
+                    const Text('备注', style: small),
+                    const SizedBox(height: 6),
+                    MarkdownBody(
+                      data: f.notes,
+                      selectable: true,
+                      imageBuilder: (uri, title, alt) => Text(alt ?? '图片'),
+                      onTapLink: (_, href, _) => open(context, href ?? ''),
+                    ),
+                  ],
+                  for (final link
+                      in f.links.split('\n').where((l) => l.trim().isNotEmpty))
+                    TextButton.icon(
+                      onPressed: () => open(context, link.trim()),
+                      icon: const Icon(Icons.link, size: 16),
+                      label: Text(link),
+                    ),
+                ]),
+                group([
+                  attribute('创建时间', when(node.createdUs)),
+                  Wrap(
+                    children: [
+                      if (active) ...[
+                        button(Command.complete),
+                        button(Command.archive),
+                      ],
+                      button(Command.history),
+                      if (commands(board, node).contains(Command.delete))
+                        button(Command.delete),
+                    ],
+                  ),
+                ]),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+class _ChildInput extends StatefulWidget {
+  const _ChildInput({super.key, required this.request, required this.save});
+  final int request;
+  final Future<void> Function(String) save;
+  @override
+  State<_ChildInput> createState() => _ChildInputState();
+}
+
+class _ChildInputState extends State<_ChildInput> {
+  final controller = TextEditingController();
+  final focus = FocusNode();
+  bool busy = false, failed = false;
+  void focusInput() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      focus.requestFocus();
+      Scrollable.ensureVisible(context, alignment: 0.35);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.request != 0) focusInput();
+  }
+
+  @override
+  void didUpdateWidget(_ChildInput old) {
+    super.didUpdateWidget(old);
+    if (widget.request != 0 && old.request != widget.request) {
+      focusInput();
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    final text = controller.text.trim();
+    if (text.isEmpty || busy) return;
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      await widget.save(text);
+      if (mounted) controller.clear();
+    } catch (_) {
+      failed = true;
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+        focus.requestFocus();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: controller,
+    builder: (_, value, _) => TextField(
+      key: const ValueKey('new-child'),
+      controller: controller,
+      focusNode: focus,
+      readOnly: busy,
+      minLines: 1,
+      maxLines: 4,
+      textInputAction: TextInputAction.done,
+      onEditingComplete: () {},
+      onSubmitted: (_) => submit(),
+      style: const TextStyle(fontSize: 14, color: ink),
+      decoration: InputDecoration(
+        hintText: '添加子任务',
+        errorText: failed ? '保存失败，请重试' : null,
+        hintStyle: TextStyle(color: Theme.of(context).colorScheme.primary),
+        prefixIconConstraints: const BoxConstraints.tightFor(
+          width: 40,
+          height: 40,
+        ),
+        prefixIcon: Icon(
+          value.text.isEmpty ? Icons.add : Icons.radio_button_unchecked,
+          size: 19,
+        ),
+        suffixIcon: value.text.trim().isEmpty
+            ? null
+            : IconButton(
+                tooltip: '确认添加子任务',
+                onPressed: busy ? null : submit,
+                icon: const Icon(Icons.keyboard_return, size: 18),
+              ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      ),
+    ),
+  );
 }
 
 class _InlineText extends StatefulWidget {

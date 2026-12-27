@@ -79,8 +79,18 @@ bool FlutterWindow::OnCreate() {
       &flutter::StandardMethodCodec::GetInstance());
   desktop_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() == "completed") {
-      const BOOL played = PlaySoundW(MAKEINTRESOURCEW(IDR_COMPLETED),
-          GetModuleHandleW(nullptr), SND_RESOURCE | SND_ASYNC | SND_NODEFAULT);
+      std::wstring path(32768, L'\0');
+      const auto length = GetModuleFileNameW(nullptr, path.data(),
+                                             static_cast<DWORD>(path.size()));
+      if (!length || length >= path.size()) {
+        result->Success(Value(false));
+        return;
+      }
+      path.resize(length);
+      path.resize(path.find_last_of(L"\\/") + 1);
+      path += L"dlc\\MSToDoStyle\\completed.wav";
+      const BOOL played = PlaySoundW(path.c_str(), nullptr,
+                                     SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
       result->Success(Value(played != FALSE));
       return;
     }

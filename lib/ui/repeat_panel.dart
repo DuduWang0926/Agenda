@@ -221,6 +221,10 @@ extension _RepeatPanel on _WorkspaceState {
   }
 
   Future<void> refreshSubscription(Series s, {bool automatic = false}) async {
+    if (localTest) {
+      if (!automatic) notify('离线测试中，已暂停订阅');
+      return;
+    }
     if (!refreshing.add(s.id)) return;
     try {
       await refreshFeed(store, s, board.settings.zone);
