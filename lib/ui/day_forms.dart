@@ -21,6 +21,7 @@ class _SettingsState extends State<_DaySettingsForm> {
       zone = widget.settings.zone;
   late int week = widget.settings.weekStart, scale = widget.settings.scale;
   late bool due = widget.settings.showDue;
+  late bool weighted = widget.settings.weighted;
   String? error;
   bool busy = false;
   Future<void> submit() async {
@@ -33,6 +34,7 @@ class _SettingsState extends State<_DaySettingsForm> {
           weekStart: week,
           scale: scale,
           showDue: due,
+          weighted: weighted,
           zone: zone.trim(),
         ),
       );
@@ -105,6 +107,13 @@ class _SettingsState extends State<_DaySettingsForm> {
           title: const Text('日历显示任务截止标记'),
           value: due,
           onChanged: (v) => setState(() => due = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('按预计工时计算子任务进度'),
+          subtitle: const Text('只计算叶子任务，未填写估时的任务按 1 分钟计入。'),
+          value: weighted,
+          onChanged: (v) => setState(() => weighted = v),
         ),
         if (error != null)
           Text(error!, style: TextStyle(color: context.warning)),

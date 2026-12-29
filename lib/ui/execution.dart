@@ -10,6 +10,7 @@ String durationText(int n) {
 
 extension _ExecutionUI on _WorkspaceState {
   Future<void> configureDesktop() async {
+    if (mobile) return syncAndroid();
     final r = board.routine;
     try {
       final flags =
@@ -32,10 +33,12 @@ extension _ExecutionUI on _WorkspaceState {
     }
   }
 
-  String get desktopWarning => [
-    if (desktopStatus & 1 != 0) '全局快捷键注册失败，请更换组合',
-    if (desktopStatus & 2 != 0) '系统通知可能受限，请检查 Windows 通知权限和勿扰模式',
-  ].join(' · ');
+  String get desktopWarning => mobile
+      ? (desktopStatus == 0 ? '' : '通知权限未开启，请在系统设置中允许 Agenda 通知')
+      : [
+          if (desktopStatus & 1 != 0) '全局快捷键注册失败，请更换组合',
+          if (desktopStatus & 2 != 0) '系统通知可能受限，请检查 Windows 通知权限和勿扰模式',
+        ].join(' · ');
   Future<void> capture() async {
     if (capturing) return;
     capturing = true;
@@ -43,6 +46,9 @@ extension _ExecutionUI on _WorkspaceState {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: mobile
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
+              : null,
           title: const Text('快速添加到总任务'),
           content: SizedBox(
             width: 440,
@@ -76,6 +82,7 @@ extension _ExecutionUI on _WorkspaceState {
   Future<void> deliverAlerts() async {
     delivering = true;
     try {
+      if (mobile) await syncAndroid();
       final due = await store.claimAlerts();
       if (!mounted) return;
       pending = DayView(
@@ -86,12 +93,17 @@ extension _ExecutionUI on _WorkspaceState {
       delivered.addAll(due);
       repaint();
       final text = due.map((e) => e.title).join('\n');
-      bool sent = false;
-      try {
-        sent =
-            await _WorkspaceState.desktop.invokeMethod<bool>('notify', text) ??
-            false;
-      } catch (_) {}
+      bool sent = mobile && desktopStatus == 0;
+      if (!mobile) {
+        try {
+          sent =
+              await _WorkspaceState.desktop.invokeMethod<bool>(
+                'notify',
+                text,
+              ) ??
+              false;
+        } catch (_) {}
+      }
       if (!mounted) return;
       if (!sent) {
         desktopStatus |= 2;
@@ -200,7 +212,7 @@ extension _ExecutionUI on _WorkspaceState {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        '专注容量、快捷键和提醒',
+        mobile ? '专注容量和提醒' : '专注容量、快捷键和提醒',
         style: TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 17,
@@ -208,7 +220,9 @@ extension _ExecutionUI on _WorkspaceState {
         ),
       ),
       Text(
-        '每日 ${durationText(board.routine.capacity)} · ${board.routine.key.isEmpty ? "快捷键关闭" : board.routine.key} · 提醒${board.routine.enabled ? "已开启" : "已关闭"}',
+        mobile
+            ? '每日 ${durationText(board.routine.capacity)} · 提醒${board.routine.enabled ? "已开启" : "已关闭"}'
+            : '每日 ${durationText(board.routine.capacity)} · ${board.routine.key.isEmpty ? "快捷键关闭" : board.routine.key} · 提醒${board.routine.enabled ? "已开启" : "已关闭"}',
         style: context.small,
       ),
       if (desktopWarning.isNotEmpty)
@@ -257,11 +271,13 @@ extension _ExecutionUI on _WorkspaceState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     field('每日专注容量（分钟）', capacity, (v) => capacity = v),
-                    field('全局快捷键（留空关闭）', key, (v) => key = v.trim()),
-                    Text(
-                      'Ctrl+Alt、Ctrl+Shift 或 Alt+Shift 加字母或数字，例如 Ctrl+Alt+T',
-                      style: context.small,
-                    ),
+                    if (!mobile)
+                      field('全局快捷键（留空关闭）', key, (v) => key = v.trim()),
+                    if (!mobile)
+                      Text(
+                        'Ctrl+Alt、Ctrl+Shift 或 Alt+Shift 加字母或数字，例如 Ctrl+Alt+T',
+                        style: context.small,
+                      ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('本机离线提醒'),
@@ -269,7 +285,7 @@ extension _ExecutionUI on _WorkspaceState {
                       onChanged: (v) => refresh(() => enabled = v),
                     ),
                     Text(
-                      '开启后关闭窗口会驻留托盘，右键托盘图标可退出。完全退出或电脑休眠时不会发送。请允许 Windows 通知。',
+                      mobile ? '请允许系统通知。省电模式可能延迟提醒，强制停止应用后需重新打开。' : '开启后关闭窗口会驻留托盘，右键托盘图标可退出。完全退出或电脑休眠时不会发送。请允许 Windows 通知。',
                       style: context.small,
                     ),
                     field('纯日期默认时间 HH:mm', clock, (v) => clock = v.trim()),

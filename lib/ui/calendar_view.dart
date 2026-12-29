@@ -13,7 +13,7 @@ class _PlannerState extends State<_Planner> {
   Board get board => w.board;
   DayView get day => w.day;
   bool sidebar = false;
-  late int mode = widget.home ? 0 : 1;
+  late int mode = (widget.home || w.mobile) ? 0 : 1;
   DateTime? selected;
   DateTime get date => widget.home ? day.date : selected ?? day.date;
   bool? due;

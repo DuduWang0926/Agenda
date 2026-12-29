@@ -39,7 +39,7 @@ extension _Dashboard on _WorkspaceState {
         settings: board.settings,
         save: store.configure,
         themeControl: Column(children: [appearanceSettings(), themeSettings()]),
-        soundControl: Column(
+        soundControl: mobile ? const SizedBox.shrink() : Column(
           children: [
             packSettings(),
             if (pack != null) iconSettings(),
@@ -86,6 +86,10 @@ extension _Dashboard on _WorkspaceState {
         backups: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (lan case final sync?) ...[
+              SyncPanel(sync),
+              const Divider(height: 36),
+            ],
             backupPanel(),
             const Divider(height: 36),
             routineSettings(),
@@ -297,7 +301,7 @@ extension _Dashboard on _WorkspaceState {
       );
       return LayoutBuilder(
         builder: (_, size) {
-          if (size.maxWidth < 700) {
+          if (mobile || size.maxWidth < 700) {
             return ListView(
               children: [
                 widgets.first,

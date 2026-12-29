@@ -87,6 +87,7 @@ class Appointments extends Table with SyncColumns {
 }
 
 class Preferences extends Table with SyncColumns {
+  BoolColumn get weighted => boolean().withDefault(const Constant(false))();
   IntColumn get scale => integer().withDefault(const Constant(100))();
   BoolColumn get showDue => boolean().withDefault(const Constant(true))();
   IntColumn get startDays => integer()();
@@ -138,6 +139,24 @@ class AlarmMarks extends Table with SyncColumns {
   IntColumn get snoozeUs => integer().nullable()();
 }
 
+class SavedFilters extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get listId => text().nullable().references(TaskLists, #id)();
+  TextColumn get query => text()();
+  IntColumn get horizon => integer().nullable()();
+  BoolColumn get finished => boolean()();
+  BoolColumn get starred => boolean()();
+  IntColumn get priority => integer().nullable()();
+}
+
+class TaskFiles extends Table with SyncColumns {
+  TextColumn get taskId => text().references(Tasks, #id)();
+  TextColumn get name => text()();
+  TextColumn get content => text()();
+  TextColumn get digest => text()();
+  IntColumn get size => integer()();
+}
+
 @DriftDatabase(
   tables: [
     LocalMetadata,
@@ -153,19 +172,21 @@ class AlarmMarks extends Table with SyncColumns {
     WorkLogs,
     Routines,
     AlarmMarks,
+    SavedFilters,
+    TaskFiles,
   ],
 )
 class AgendaDatabase extends _$AgendaDatabase {
   AgendaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from < 1 || from > 5 || to != 6) {
+      if (from < 1 || from > 6 || to != 7) {
         throw UnsupportedError('不支持数据库版本迁移 $from → $to');
       }
       await transaction(() async {
@@ -215,17 +236,34 @@ class AgendaDatabase extends _$AgendaDatabase {
           }
         }
         if (from < 5) await m.createTable(cycles);
-        await m.createTable(taskEdges);
-        await m.createTable(workLogs);
-        await m.createTable(routines);
-        await m.createTable(alarmMarks);
+        if (from < 6) {
+          await m.createTable(taskEdges);
+          await m.createTable(workLogs);
+          await m.createTable(routines);
+          await m.createTable(alarmMarks);
+        }
+        if (from >= 3 &&
+            (await customSelect(
+              "SELECT 1 FROM pragma_table_info('preferences') WHERE name='weighted'",
+            ).get()).isEmpty) {
+          await m.addColumn(preferences, preferences.weighted);
+        }
+        await m.createTable(savedFilters);
+        await m.createTable(taskFiles);
         // Record the version atomically with the ALTERs even on process exit.
-        await customStatement('PRAGMA user_version = 6');
+        await customStatement('PRAGMA user_version = 7');
       });
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await customStatement('PRAGMA busy_timeout = 5000');
+      // Device-local checkpoints are deliberately outside portable backups.
+      await customStatement('''CREATE TABLE IF NOT EXISTS sync_peers (
+        peer TEXT PRIMARY KEY, state TEXT NOT NULL
+      )''');
+      await customStatement('''CREATE TABLE IF NOT EXISTS lan_identity (
+        id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL
+      )''');
     },
   );
 }

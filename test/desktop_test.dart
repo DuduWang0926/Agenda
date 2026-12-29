@@ -110,13 +110,14 @@ void main() {
     WidgetTester t, {
     bool child = false,
     bool home = false,
+    bool mobile = false,
     File? layout,
     bool withPack = false,
     Directory? directory,
   }) async {
     tester = t;
     now = DateTime.utc(2026, 12, 23);
-    t.view.physicalSize = const Size(1280, 850);
+    t.view.physicalSize = mobile ? const Size(360, 800) : const Size(1280, 850);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final db = AgendaDatabase(NativeDatabase.memory());
@@ -139,6 +140,7 @@ void main() {
     await t.pumpWidget(
       ProviderScope(
         overrides: [
+          if (mobile) mobileProvider.overrideWithValue(true),
           if (withPack || directory != null)
             styleDirectoryProvider.overrideWithValue(directory ?? testPack()),
           layoutFileProvider.overrideWithValue(layout),
@@ -160,6 +162,56 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  desktopTest('P07 手机导航、快速添加、单页详情与跨日唤醒', (t) async {
+    await show(t, home: true, mobile: true);
+    expect(find.text('今日日程'), findsOneWidget);
+    now = now.add(const Duration(days: 1));
+    expect(find.text('12月23日'), findsOneWidget);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(state);
+    }
+    await t.pumpAndSettle();
+    expect(find.text('12月24日'), findsOneWidget);
+    await tap(find.text('日历').last);
+    await tap(find.text('新建日程'));
+    await t.enterText(find.byType(TextFormField).first, '手机日程');
+    await t.ensureVisible(find.text('30 分钟').last);
+    await tap(find.text('30 分钟').last);
+    await tap(find.byTooltip('选择开始时间'));
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await tap(find.text('保存日程'));
+    final saved = (await store.watchBoard().first).blocks.values.single;
+    expect(saved.title, '手机日程');
+    expect(
+      DateTime.parse(saved.end)
+          .difference(DateTime.parse(saved.start))
+          .inMinutes,
+      30,
+    );
+    await tap(find.text('快速添加'));
+    await t.enterText(find.byType(TextField).last, '手机录入');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    await tap(find.text('任务').last);
+    await tap(find.text('手机录入'));
+    expect(t.getSize(find.byKey(const ValueKey('task-panel'))).width, 360);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await tap(find.text('更多'));
+    expect(find.byType(SideNavigation), findsOneWidget);
+    await tap(find.text('设置').last);
+    expect(find.text('设置'), findsWidgets);
+  });
+
   Finder detail(String text) =>
       find.descendant(of: find.byType(TaskDetail), matching: find.text(text));
   Finder input(String label) => find.byWidgetPredicate(
@@ -167,6 +219,40 @@ void main() {
   );
   Board read() =>
       tester.widget<SideNavigation>(find.byType(SideNavigation)).board;
+
+  desktopTest('P09 总任务保存筛选、切换和重新应用', (t) async {
+    await show(t);
+    await tap(find.byTooltip('组合筛选'));
+    await tap(find.text('＋ 新建组合筛选'));
+    await t.enterText(input('筛选名称'), '我的筛选');
+    await t.enterText(input('关键词（标题、备注、标签）'), '摘要');
+    await tap(find.text('保存并查看'));
+    expect(find.text('我的筛选'), findsOneWidget);
+    expect(find.text('整理实习材料'), findsOneWidget);
+    await tap(find.byTooltip('组合筛选'));
+    await tap(find.text('查看全部任务'));
+    await tap(find.byTooltip('组合筛选'));
+    await tap(find.text('我的筛选'));
+    expect(read().filters.single.query, '摘要');
+  });
+
+  desktopTest('P09 手机附件清单与加权开关', (t) async {
+    await show(t, home: true, mobile: true);
+    await store.attach(root, '报告.txt', [1, 2, 3]);
+    await t.pumpAndSettle();
+    await tap(find.text('任务').last);
+    await tap(find.text('整理实习材料').last);
+    await tap(detail('附件').last);
+    expect(find.text('报告.txt'), findsOneWidget);
+    await tap(find.text('关闭').last);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    await tap(find.text('更多'));
+    await tap(find.text('设置').last);
+    await tap(find.text('按预计工时计算子任务进度'));
+    await tap(find.text('保存设置'));
+    expect((await store.watchBoard().first).settings.weighted, isTrue);
+  });
 
   desktopTest('右键标星和总任务快速添加，日程面板可收起', (t) async {
     await show(t);

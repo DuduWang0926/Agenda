@@ -39,6 +39,7 @@ extension _Cycles on LocalInbox {
       65,
       p?.startDays ?? 0,
       p?.endDays ?? 0,
+      for (final saved in await _filters()) saved.horizon ?? 0,
     ].reduce((a, b) => a > b ? a : b);
     final minimum = shiftDate(today, window);
     for (final s in series) {
@@ -53,6 +54,10 @@ extension _Cycles on LocalInbox {
     due: Value(t.due == null ? null : shiftDate(t.due!, days)),
   );
   Future<void> _fill(Series s, String horizon, {bool replace = false}) async {
+    if (s.rule.afterCompletion) {
+      await _nextAfterCompletion(s);
+      return;
+    }
     final start = s.rule.start;
     if (horizon.compareTo(start) < 0) horizon = start;
     if (!s.task) {
@@ -87,7 +92,7 @@ extension _Cycles on LocalInbox {
         final k = s.anchor(date);
         final t = _shift(Task.fromJson(s.seeds[k]), daysBetween(k, date))
             .copyWith(
-              id: newId(),
+              id: _stableKey('occurrence', s.id, date),
               createdUs: _time,
               updatedUs: _time,
               version: 1,
@@ -115,9 +120,93 @@ extension _Cycles on LocalInbox {
           e.shifted(0, old: old?.block),
           false,
           generated: true,
+          generatedId: _stableKey('occurrence', s.id, date),
           previous: old,
         );
       }
+    }
+    await _put(s);
+  }
+
+  // Original keys encode the sequence number, not the movable plan date.
+  // Completing early or in another zone cannot create a second successor.
+  Future<void> _completionChanged(String id, Transition action) async {
+    for (final series in await _series()) {
+      if (!series.rule.afterCompletion || !series.members.containsValue(id)) {
+        continue;
+      }
+      final key = series.key(id);
+      if (action == Transition.undo) {
+        final next = shiftDate(key, 1);
+        final child = series.members[next];
+        if (child == null || series.excluded.contains(next)) return;
+        final row = await (db.select(
+          db.tasks,
+        )..where((r) => r.id.equals(child))).getSingle();
+        final b = (await _read(dashboard: true)).board;
+        if (row.version != (series.generatedVersions[next] ?? 1) ||
+            b.children.containsKey(child) ||
+            b.linked(child).isNotEmpty ||
+            b.attachments.any((a) => a.taskId == child) ||
+            b.actual(child) != 0 ||
+            b.countdowns.any((c) => c.taskId == child) ||
+            b.requirements.containsKey(child) ||
+            b.requirements.values.any((v) => v.contains(child))) {
+          throw StateError('下一期已有修改或关联，无法自动撤回');
+        }
+        series.excluded.add(next);
+        await _put(series);
+      } else {
+        await _nextAfterCompletion(series);
+      }
+    }
+  }
+
+  Future<void> _nextAfterCompletion(Series s) async {
+    if (!s.task || s.stop != null) return;
+    final keys = s.members.keys.where((k) => !s.excluded.contains(k)).toList()
+      ..sort();
+    if (keys.isEmpty || s.rule.count != null && keys.length >= s.rule.count!) {
+      return;
+    }
+    final last = keys.last;
+    final id = s.members[last]!;
+    final previous = await (db.select(
+      db.tasks,
+    )..where((r) => r.id.equals(id))).getSingle();
+    if (previous.completedUs == null || previous.deleted) return;
+    final settings = await db.select(db.preferences).getSingleOrNull();
+    final completed = DaySettings(zone: settings?.zone ?? '').local(
+      DateTime.fromMicrosecondsSinceEpoch(previous.completedUs!, isUtc: true),
+    );
+    final plan = shiftDate(calendarDay(completed), s.rule.interval);
+    if (s.rule.until != null && plan.compareTo(s.rule.until!) > 0) return;
+    final key = shiftDate(last, 1);
+    final seed = Task.fromJson(s.seeds[s.anchor(key)]);
+    final task = _shift(seed, daysBetween(seed.planned ?? s.rule.start, plan))
+        .copyWith(
+          id: _stableKey('occurrence', s.id, key),
+          planned: Value(plan),
+          createdUs: _time,
+          updatedUs: _time,
+          modifiedBy: deviceId,
+          version: 1,
+        );
+    task.node.fields.validate();
+    if (s.members.containsKey(key)) {
+      final existing = await (db.select(
+        db.tasks,
+      )..where((r) => r.id.equals(s.members[key]!))).getSingle();
+      final changed = existing.applyFields(task.node.fields);
+      await _save(existing, changed);
+      s.generatedVersions[key] =
+          existing.version + (existing == changed ? 0 : 1);
+      s.excluded.remove(key);
+    } else {
+      await db.into(db.tasks).insert(task);
+      await _log('task', null, task.toJson());
+      s.members[key] = task.id;
+      s.generatedVersions[key] = task.version;
     }
     await _put(s);
   }
@@ -126,6 +215,9 @@ extension _Cycles on LocalInbox {
     final b = await _read(dashboard: true);
     if (b.board.membership.containsKey(id)) throw StateError('已经属于系列');
     final t = b.tasks[id], e = b.blocks[id];
+    if (rule.afterCompletion && t == null) {
+      throw const FormatException('仅任务支持完成后重复');
+    }
     if ((t?.planned ?? e?.start.substring(0, 10)) != rule.start ||
         rule.dates(rule.start).isEmpty) {
       throw const FormatException('首期日期必须符合所选星期和单双周');
@@ -143,11 +235,20 @@ extension _Cycles on LocalInbox {
 
   Future<void> _reviseRule(String id, Rule rule) async {
     final s = (await _series()).singleWhere((s) => s.id == id);
+    if (s.rule.afterCompletion != rule.afterCompletion) {
+      throw const FormatException('固定日期和完成后重复之间不能直接切换');
+    }
     if (s.feed ||
         s.stop != null ||
         s.rule.start != rule.start ||
         rule.dates(rule.start).isEmpty) {
       throw const FormatException('请保留首期并检查星期与单双周');
+    }
+    if (rule.afterCompletion) {
+      s.rule = rule;
+      await _put(s);
+      await _nextAfterCompletion(s);
+      return;
     }
     final horizon = ([
       shiftDate(await _today(), 65),
@@ -174,6 +275,7 @@ extension _Cycles on LocalInbox {
     final cutoff = shiftDate(await _today(), 1);
     switch (action) {
       case '跳过本次':
+        if (s.rule.afterCompletion) throw const FormatException('完成后重复不支持跳过');
         s.exceptions[s.key(member!)] = null;
       case '暂停':
         s.paused = true;

@@ -19,6 +19,8 @@ extension _Backups on LocalInbox {
     db.workLogs,
     db.routines,
     db.alarmMarks,
+    db.savedFilters,
+    db.taskFiles,
     db.changes,
   ];
   String _columns(TableInfo table) =>
@@ -54,10 +56,17 @@ extension _Backups on LocalInbox {
     final decoded = jsonDecode(body);
     if (decoded['format'] != 'Agenda' ||
         decoded['version'] != 1 ||
-        ![4, 5, db.schemaVersion].contains(decoded['schema'])) {
+        ![4, 5, 6, db.schemaVersion].contains(decoded['schema'])) {
       throw const FormatException('不支持此备份版本');
     }
     final tables = decoded['tables'] as Map<String, dynamic>;
+    if (decoded['schema'] < 7) {
+      tables.putIfAbsent('task_files', () => []);
+      tables.putIfAbsent('saved_filters', () => []);
+      for (final row in tables['preferences'] as List) {
+        row['weighted'] ??= 0;
+      }
+    }
     if (decoded['schema'] == 4) tables['cycles'] = [];
     if (decoded['schema'] < 6) {
       for (final name in [
@@ -107,6 +116,10 @@ extension _Backups on LocalInbox {
         await db.customStatement(sql, [for (final key in columns) row[key]]);
       }
     }
+    return _validateContents();
+  }
+
+  Future<String> _validateContents() async {
     if ((await db.customSelect('PRAGMA foreign_key_check').get()).isNotEmpty) {
       throw const FormatException('关联缺失');
     }
@@ -115,6 +128,12 @@ extension _Backups on LocalInbox {
     board.settings.validate();
     board.routine.validate();
     board.validateGraph();
+    for (final view in board.filters) {
+      view.validate();
+    }
+    for (final file in await db.select(db.taskFiles).get()) {
+      _verifyFile(file);
+    }
     if (board.efforts.any((e) => e.minutes < 1 || e.minutes > 1440)) {
       throw const FormatException('工时记录无效');
     }
@@ -146,6 +165,9 @@ extension _Backups on LocalInbox {
                 : !ids.contains(entry.value))) {
           throw const FormatException('重复期次缺失');
         }
+      }
+      if (s.rule.afterCompletion && !s.task) {
+        throw const FormatException('日程不能按任务完成时间重复');
       }
       if (s.task) {
         for (final seed in s.seeds.values) {

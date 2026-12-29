@@ -27,7 +27,7 @@ extension _Operations on LocalInbox {
       ).validateGraph();
     }
     final entry = TaskEdge(
-      id: old?.id ?? newId(),
+      id: old?.id ?? _stableKey('edge', target, pre),
       target: target,
       prerequisite: pre,
       createdUs: old?.createdUs ?? _time,

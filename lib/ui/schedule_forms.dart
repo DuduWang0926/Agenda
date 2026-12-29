@@ -250,16 +250,31 @@ class _BlockFormState extends State<_BlockForm> {
     }
   }
 
-  Widget timeField(TextEditingController c, String label) => TextField(
-    controller: c,
-    decoration: InputDecoration(
-      labelText: label,
-      hintText: all ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm',
-      suffixIcon: IconButton(
-        icon: const Icon(Icons.calendar_month),
-        onPressed: () async {
-          final initial = DateTime.tryParse(c.text) ?? widget.start;
-          final date = await showDatePicker(
+  void setEndpoint(TextEditingController field, DateTime value) {
+    final previous = DateTime.tryParse(start.text);
+    final finish = DateTime.tryParse(end.text);
+    String format(DateTime v) => all ? calendarDay(v) : minuteLabel(v);
+    if (w.mobile &&
+        field == start &&
+        previous != null &&
+        finish != null &&
+        finish.isAfter(previous)) {
+      // Move both endpoints in wall-clock time, including across midnight.
+      DateTime wall(DateTime d) =>
+          DateTime.utc(d.year, d.month, d.day, d.hour, d.minute);
+      end.text = format(value.add(wall(finish).difference(wall(previous))));
+    }
+    field.text = format(value);
+  }
+
+  Future<void> pickEndpoint(
+    TextEditingController c, {
+    bool timeOnly = false,
+  }) async {
+    final initial = DateTime.tryParse(c.text) ?? widget.start;
+    final date = timeOnly
+        ? initial
+        : await showDatePicker(
             context: context,
             currentDate: w.day.date,
             initialDate: initial.year < 1 || initial.year > 9999
@@ -268,27 +283,47 @@ class _BlockFormState extends State<_BlockForm> {
             firstDate: DateTime(1),
             lastDate: DateTime(9999, 12, 31),
           );
-          if (date == null || !mounted) return;
-          if (all) {
-            c.text = calendarDay(date);
-            return;
-          }
-          final time = await showTimePicker(
-            context: context,
-            initialTime: TimeOfDay.fromDateTime(initial),
-          );
-          if (time != null && mounted) {
-            c.text = minuteLabel(
-              DateTime.utc(
-                date.year,
-                date.month,
-                date.day,
-                time.hour,
-                time.minute,
-              ),
-            );
-          }
-        },
+    if (date == null || !mounted) return;
+    var time = TimeOfDay.fromDateTime(initial);
+    if (!all && (!w.mobile || timeOnly)) {
+      final picked = await showTimePicker(context: context, initialTime: time);
+      if (picked == null || !mounted) return;
+      time = picked;
+    }
+    setEndpoint(
+      c,
+      DateTime.utc(
+        date.year,
+        date.month,
+        date.day,
+        all ? 0 : time.hour,
+        all ? 0 : time.minute,
+      ),
+    );
+  }
+
+  Widget timeField(TextEditingController c, String label) => TextField(
+    controller: c,
+    readOnly: w.mobile,
+    onTap: w.mobile ? () => pickEndpoint(c, timeOnly: !all) : null,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: all ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm',
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: '选择$label日期',
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () => pickEndpoint(c),
+          ),
+          if (w.mobile && !all)
+            IconButton(
+              tooltip: '选择$label时间',
+              icon: const Icon(Icons.schedule),
+              onPressed: () => pickEndpoint(c, timeOnly: true),
+            ),
+        ],
       ),
     ),
   );
@@ -298,6 +333,9 @@ class _BlockFormState extends State<_BlockForm> {
     final node = b.nodes[task];
     const gap = SizedBox(height: 16);
     return AlertDialog(
+      insetPadding: w.mobile
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
+          : null,
       title: Text(old == null ? '新建日程' : '编辑日程'),
       content: SizedBox(
         width: 500,
@@ -309,7 +347,7 @@ class _BlockFormState extends State<_BlockForm> {
             children: [
               TextFormField(
                 initialValue: title,
-                autofocus: true,
+                autofocus: !w.mobile || title.isEmpty,
                 decoration: const InputDecoration(labelText: '日程标题'),
                 onChanged: (v) => title = v,
               ),
@@ -377,6 +415,29 @@ class _BlockFormState extends State<_BlockForm> {
                 }),
               ),
               timeField(start, '开始'),
+              if (w.mobile && !all)
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    for (final minutes in [15, 30, 60, 90])
+                      TextButton(
+                        onPressed: () {
+                          final d = DateTime.parse(start.text);
+                          setEndpoint(
+                            end,
+                            DateTime.utc(
+                              d.year,
+                              d.month,
+                              d.day,
+                              d.hour,
+                              d.minute + minutes,
+                            ),
+                          );
+                        },
+                        child: Text('$minutes 分钟'),
+                      ),
+                  ],
+                ),
               gap,
               timeField(end, all ? '结束日期（不含当天）' : '结束'),
               gap,

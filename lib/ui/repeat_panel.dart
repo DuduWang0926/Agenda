@@ -5,6 +5,7 @@ const frequencies = {
   'WEEKLY': '周',
   'MONTHLY': '月',
   'YEARLY': '年',
+  'AFTER': '完成后',
 };
 Future<Scope?> chooseScope(BuildContext context) => showDialog<Scope>(
   context: context,
@@ -79,19 +80,27 @@ extension _RepeatPanel on _WorkspaceState {
                       spacing: 8,
                       children: [
                         for (final f in frequencies.entries)
-                          ChoiceChip(
-                            label: Text('每${f.value}'),
-                            selected: freq == f.key,
-                            onSelected: (_) => refresh(() {
-                              freq = f.key;
-                              parity = 0;
-                            }),
-                          ),
+                          if (revision == null
+                              ? f.key != 'AFTER' || board.nodes.containsKey(id)
+                              : (f.key == 'AFTER') ==
+                                    revision.rule.afterCompletion)
+                            ChoiceChip(
+                              label: Text(
+                                f.key == 'AFTER' ? '完成后间隔' : '每${f.value}',
+                              ),
+                              selected: freq == f.key,
+                              onSelected: (_) => refresh(() {
+                                freq = f.key;
+                                parity = 0;
+                              }),
+                            ),
                       ],
                     ),
                     if (parity == 0)
                       input(
-                        '间隔（${frequencies[freq]}）',
+                        freq == 'AFTER'
+                            ? '完成后间隔（天）'
+                            : '间隔（${frequencies[freq]}）',
                         (v) => step = v,
                         value: step,
                       ),
@@ -184,11 +193,13 @@ extension _RepeatPanel on _WorkspaceState {
       context: context,
       builder: (ctx) => SimpleDialog(
         title: Text(
-          '${r.start} 起 · 每 ${r.parity == 0 ? r.interval : 2} ${frequencies[r.freq]}',
+          r.afterCompletion
+              ? '完成后 ${r.interval} 天生成下一期'
+              : '${r.start} 起 · 每 ${r.parity == 0 ? r.interval : 2} ${frequencies[r.freq]}',
         ),
         children: [
           for (final op in [
-            if (id != null && s.stop == null) '跳过本次',
+            if (id != null && s.stop == null && !r.afterCompletion) '跳过本次',
             if (s.stop == null) '修改整个系列规则',
             if (s.paused) '恢复' else if (s.stop == null) '暂停',
             if (s.stop == null || s.paused) '结束',
@@ -200,7 +211,9 @@ extension _RepeatPanel on _WorkspaceState {
           Padding(
             padding: EdgeInsets.all(20),
             child: Text(
-              '暂停或结束从明天起生效，保留历史。恢复时会补齐暂停期间的期次。',
+              r.afterCompletion
+                  ? '保留当前期次，暂停期间不生成下一期。'
+                  : '暂停或结束从明天起生效，保留历史。恢复时会补齐暂停期间的期次。',
               style: context.small,
             ),
           ),
@@ -271,6 +284,9 @@ extension _RepeatPanel on _WorkspaceState {
 
           final p = preview;
           return AlertDialog(
+            insetPadding: mobile
+                ? const EdgeInsets.symmetric(horizontal: 12, vertical: 24)
+                : null,
             title: const Text('ICS 与重复系列'),
             content: SizedBox(
               width: 530,
@@ -281,6 +297,7 @@ extension _RepeatPanel on _WorkspaceState {
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: calendar,
+                      isExpanded: true,
                       decoration: const InputDecoration(labelText: '目标 / 导出日历'),
                       items: [
                         for (final c in board.calendars)
@@ -292,12 +309,23 @@ extension _RepeatPanel on _WorkspaceState {
                       children: [
                         TextButton(
                           onPressed: () => run(() async {
-                            final f = await openFile(acceptedTypeGroups: types);
-                            if (f == null) return;
+                            final String data;
+                            if (mobile) {
+                              final doc = await openDocument();
+                              if (doc == null) return;
+                              data = doc.data;
+                              source = doc.source;
+                            } else {
+                              final f = await openFile(
+                                acceptedTypeGroups: types,
+                              );
+                              if (f == null) return;
+                              data = await f.readAsString();
+                              source = f.path;
+                            }
                             preview = null;
-                            source = f.path;
                             preview = IcsPreview(
-                              await f.readAsString(),
+                              data,
                               zone: board.settings.zone,
                             );
                           }),
@@ -305,6 +333,14 @@ extension _RepeatPanel on _WorkspaceState {
                         ),
                         TextButton(
                           onPressed: () => run(() async {
+                            if (mobile) {
+                              final saved = await saveDocument(
+                                'Agenda.ics',
+                                exportIcs(board, calendar),
+                              );
+                              if (saved != null) notify('已导出 $saved');
+                              return;
+                            }
                             final path = await getSaveLocation(
                               suggestedName: 'Agenda.ics',
                               acceptedTypeGroups: types,

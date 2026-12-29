@@ -2807,6 +2807,21 @@ class $PreferencesTable extends Preferences
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _weightedMeta = const VerificationMeta(
+    'weighted',
+  );
+  @override
+  late final GeneratedColumn<bool> weighted = GeneratedColumn<bool>(
+    'weighted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("weighted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _scaleMeta = const VerificationMeta('scale');
   @override
   late final GeneratedColumn<int> scale = GeneratedColumn<int>(
@@ -2882,6 +2897,7 @@ class $PreferencesTable extends Preferences
     version,
     modifiedBy,
     deleted,
+    weighted,
     scale,
     showDue,
     startDays,
@@ -2942,6 +2958,12 @@ class $PreferencesTable extends Preferences
       context.handle(
         _deletedMeta,
         deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('weighted')) {
+      context.handle(
+        _weightedMeta,
+        weighted.isAcceptableOrUnknown(data['weighted']!, _weightedMeta),
       );
     }
     if (data.containsKey('scale')) {
@@ -3021,6 +3043,10 @@ class $PreferencesTable extends Preferences
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
       )!,
+      weighted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}weighted'],
+      )!,
       scale: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}scale'],
@@ -3061,6 +3087,7 @@ class Preference extends DataClass implements Insertable<Preference> {
   final int version;
   final String modifiedBy;
   final bool deleted;
+  final bool weighted;
   final int scale;
   final bool showDue;
   final int startDays;
@@ -3074,6 +3101,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     required this.version,
     required this.modifiedBy,
     required this.deleted,
+    required this.weighted,
     required this.scale,
     required this.showDue,
     required this.startDays,
@@ -3090,6 +3118,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     map['version'] = Variable<int>(version);
     map['modified_by'] = Variable<String>(modifiedBy);
     map['deleted'] = Variable<bool>(deleted);
+    map['weighted'] = Variable<bool>(weighted);
     map['scale'] = Variable<int>(scale);
     map['show_due'] = Variable<bool>(showDue);
     map['start_days'] = Variable<int>(startDays);
@@ -3107,6 +3136,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       version: Value(version),
       modifiedBy: Value(modifiedBy),
       deleted: Value(deleted),
+      weighted: Value(weighted),
       scale: Value(scale),
       showDue: Value(showDue),
       startDays: Value(startDays),
@@ -3128,6 +3158,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       version: serializer.fromJson<int>(json['version']),
       modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
       deleted: serializer.fromJson<bool>(json['deleted']),
+      weighted: serializer.fromJson<bool>(json['weighted']),
       scale: serializer.fromJson<int>(json['scale']),
       showDue: serializer.fromJson<bool>(json['showDue']),
       startDays: serializer.fromJson<int>(json['startDays']),
@@ -3146,6 +3177,7 @@ class Preference extends DataClass implements Insertable<Preference> {
       'version': serializer.toJson<int>(version),
       'modifiedBy': serializer.toJson<String>(modifiedBy),
       'deleted': serializer.toJson<bool>(deleted),
+      'weighted': serializer.toJson<bool>(weighted),
       'scale': serializer.toJson<int>(scale),
       'showDue': serializer.toJson<bool>(showDue),
       'startDays': serializer.toJson<int>(startDays),
@@ -3162,6 +3194,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     int? version,
     String? modifiedBy,
     bool? deleted,
+    bool? weighted,
     int? scale,
     bool? showDue,
     int? startDays,
@@ -3175,6 +3208,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     version: version ?? this.version,
     modifiedBy: modifiedBy ?? this.modifiedBy,
     deleted: deleted ?? this.deleted,
+    weighted: weighted ?? this.weighted,
     scale: scale ?? this.scale,
     showDue: showDue ?? this.showDue,
     startDays: startDays ?? this.startDays,
@@ -3192,6 +3226,7 @@ class Preference extends DataClass implements Insertable<Preference> {
           ? data.modifiedBy.value
           : this.modifiedBy,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      weighted: data.weighted.present ? data.weighted.value : this.weighted,
       scale: data.scale.present ? data.scale.value : this.scale,
       showDue: data.showDue.present ? data.showDue.value : this.showDue,
       startDays: data.startDays.present ? data.startDays.value : this.startDays,
@@ -3210,6 +3245,7 @@ class Preference extends DataClass implements Insertable<Preference> {
           ..write('version: $version, ')
           ..write('modifiedBy: $modifiedBy, ')
           ..write('deleted: $deleted, ')
+          ..write('weighted: $weighted, ')
           ..write('scale: $scale, ')
           ..write('showDue: $showDue, ')
           ..write('startDays: $startDays, ')
@@ -3228,6 +3264,7 @@ class Preference extends DataClass implements Insertable<Preference> {
     version,
     modifiedBy,
     deleted,
+    weighted,
     scale,
     showDue,
     startDays,
@@ -3245,6 +3282,7 @@ class Preference extends DataClass implements Insertable<Preference> {
           other.version == this.version &&
           other.modifiedBy == this.modifiedBy &&
           other.deleted == this.deleted &&
+          other.weighted == this.weighted &&
           other.scale == this.scale &&
           other.showDue == this.showDue &&
           other.startDays == this.startDays &&
@@ -3260,6 +3298,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
   final Value<int> version;
   final Value<String> modifiedBy;
   final Value<bool> deleted;
+  final Value<bool> weighted;
   final Value<int> scale;
   final Value<bool> showDue;
   final Value<int> startDays;
@@ -3274,6 +3313,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     this.version = const Value.absent(),
     this.modifiedBy = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.weighted = const Value.absent(),
     this.scale = const Value.absent(),
     this.showDue = const Value.absent(),
     this.startDays = const Value.absent(),
@@ -3289,6 +3329,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     required int version,
     required String modifiedBy,
     this.deleted = const Value.absent(),
+    this.weighted = const Value.absent(),
     this.scale = const Value.absent(),
     this.showDue = const Value.absent(),
     required int startDays,
@@ -3312,6 +3353,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     Expression<int>? version,
     Expression<String>? modifiedBy,
     Expression<bool>? deleted,
+    Expression<bool>? weighted,
     Expression<int>? scale,
     Expression<bool>? showDue,
     Expression<int>? startDays,
@@ -3327,6 +3369,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
       if (version != null) 'version': version,
       if (modifiedBy != null) 'modified_by': modifiedBy,
       if (deleted != null) 'deleted': deleted,
+      if (weighted != null) 'weighted': weighted,
       if (scale != null) 'scale': scale,
       if (showDue != null) 'show_due': showDue,
       if (startDays != null) 'start_days': startDays,
@@ -3344,6 +3387,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     Value<int>? version,
     Value<String>? modifiedBy,
     Value<bool>? deleted,
+    Value<bool>? weighted,
     Value<int>? scale,
     Value<bool>? showDue,
     Value<int>? startDays,
@@ -3359,6 +3403,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
       version: version ?? this.version,
       modifiedBy: modifiedBy ?? this.modifiedBy,
       deleted: deleted ?? this.deleted,
+      weighted: weighted ?? this.weighted,
       scale: scale ?? this.scale,
       showDue: showDue ?? this.showDue,
       startDays: startDays ?? this.startDays,
@@ -3389,6 +3434,9 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
     }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (weighted.present) {
+      map['weighted'] = Variable<bool>(weighted.value);
     }
     if (scale.present) {
       map['scale'] = Variable<int>(scale.value);
@@ -3423,6 +3471,7 @@ class PreferencesCompanion extends UpdateCompanion<Preference> {
           ..write('version: $version, ')
           ..write('modifiedBy: $modifiedBy, ')
           ..write('deleted: $deleted, ')
+          ..write('weighted: $weighted, ')
           ..write('scale: $scale, ')
           ..write('showDue: $showDue, ')
           ..write('startDays: $startDays, ')
@@ -8345,6 +8394,1421 @@ class AlarmMarksCompanion extends UpdateCompanion<AlarmMark> {
   }
 }
 
+class $SavedFiltersTable extends SavedFilters
+    with TableInfo<$SavedFiltersTable, SavedFilter> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedFiltersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _listIdMeta = const VerificationMeta('listId');
+  @override
+  late final GeneratedColumn<String> listId = GeneratedColumn<String>(
+    'list_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES task_lists (id)',
+    ),
+  );
+  static const VerificationMeta _queryMeta = const VerificationMeta('query');
+  @override
+  late final GeneratedColumn<String> query = GeneratedColumn<String>(
+    'query',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _horizonMeta = const VerificationMeta(
+    'horizon',
+  );
+  @override
+  late final GeneratedColumn<int> horizon = GeneratedColumn<int>(
+    'horizon',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _finishedMeta = const VerificationMeta(
+    'finished',
+  );
+  @override
+  late final GeneratedColumn<bool> finished = GeneratedColumn<bool>(
+    'finished',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("finished" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _starredMeta = const VerificationMeta(
+    'starred',
+  );
+  @override
+  late final GeneratedColumn<bool> starred = GeneratedColumn<bool>(
+    'starred',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("starred" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    name,
+    listId,
+    query,
+    horizon,
+    finished,
+    starred,
+    priority,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_filters';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedFilter> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('list_id')) {
+      context.handle(
+        _listIdMeta,
+        listId.isAcceptableOrUnknown(data['list_id']!, _listIdMeta),
+      );
+    }
+    if (data.containsKey('query')) {
+      context.handle(
+        _queryMeta,
+        query.isAcceptableOrUnknown(data['query']!, _queryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queryMeta);
+    }
+    if (data.containsKey('horizon')) {
+      context.handle(
+        _horizonMeta,
+        horizon.isAcceptableOrUnknown(data['horizon']!, _horizonMeta),
+      );
+    }
+    if (data.containsKey('finished')) {
+      context.handle(
+        _finishedMeta,
+        finished.isAcceptableOrUnknown(data['finished']!, _finishedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_finishedMeta);
+    }
+    if (data.containsKey('starred')) {
+      context.handle(
+        _starredMeta,
+        starred.isAcceptableOrUnknown(data['starred']!, _starredMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_starredMeta);
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavedFilter map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedFilter(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      listId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}list_id'],
+      ),
+      query: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query'],
+      )!,
+      horizon: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}horizon'],
+      ),
+      finished: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}finished'],
+      )!,
+      starred: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}starred'],
+      )!,
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      ),
+    );
+  }
+
+  @override
+  $SavedFiltersTable createAlias(String alias) {
+    return $SavedFiltersTable(attachedDatabase, alias);
+  }
+}
+
+class SavedFilter extends DataClass implements Insertable<SavedFilter> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final String name;
+  final String? listId;
+  final String query;
+  final int? horizon;
+  final bool finished;
+  final bool starred;
+  final int? priority;
+  const SavedFilter({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    required this.name,
+    this.listId,
+    required this.query,
+    this.horizon,
+    required this.finished,
+    required this.starred,
+    this.priority,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || listId != null) {
+      map['list_id'] = Variable<String>(listId);
+    }
+    map['query'] = Variable<String>(query);
+    if (!nullToAbsent || horizon != null) {
+      map['horizon'] = Variable<int>(horizon);
+    }
+    map['finished'] = Variable<bool>(finished);
+    map['starred'] = Variable<bool>(starred);
+    if (!nullToAbsent || priority != null) {
+      map['priority'] = Variable<int>(priority);
+    }
+    return map;
+  }
+
+  SavedFiltersCompanion toCompanion(bool nullToAbsent) {
+    return SavedFiltersCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      name: Value(name),
+      listId: listId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(listId),
+      query: Value(query),
+      horizon: horizon == null && nullToAbsent
+          ? const Value.absent()
+          : Value(horizon),
+      finished: Value(finished),
+      starred: Value(starred),
+      priority: priority == null && nullToAbsent
+          ? const Value.absent()
+          : Value(priority),
+    );
+  }
+
+  factory SavedFilter.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedFilter(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      name: serializer.fromJson<String>(json['name']),
+      listId: serializer.fromJson<String?>(json['listId']),
+      query: serializer.fromJson<String>(json['query']),
+      horizon: serializer.fromJson<int?>(json['horizon']),
+      finished: serializer.fromJson<bool>(json['finished']),
+      starred: serializer.fromJson<bool>(json['starred']),
+      priority: serializer.fromJson<int?>(json['priority']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'name': serializer.toJson<String>(name),
+      'listId': serializer.toJson<String?>(listId),
+      'query': serializer.toJson<String>(query),
+      'horizon': serializer.toJson<int?>(horizon),
+      'finished': serializer.toJson<bool>(finished),
+      'starred': serializer.toJson<bool>(starred),
+      'priority': serializer.toJson<int?>(priority),
+    };
+  }
+
+  SavedFilter copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    String? name,
+    Value<String?> listId = const Value.absent(),
+    String? query,
+    Value<int?> horizon = const Value.absent(),
+    bool? finished,
+    bool? starred,
+    Value<int?> priority = const Value.absent(),
+  }) => SavedFilter(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    name: name ?? this.name,
+    listId: listId.present ? listId.value : this.listId,
+    query: query ?? this.query,
+    horizon: horizon.present ? horizon.value : this.horizon,
+    finished: finished ?? this.finished,
+    starred: starred ?? this.starred,
+    priority: priority.present ? priority.value : this.priority,
+  );
+  SavedFilter copyWithCompanion(SavedFiltersCompanion data) {
+    return SavedFilter(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      name: data.name.present ? data.name.value : this.name,
+      listId: data.listId.present ? data.listId.value : this.listId,
+      query: data.query.present ? data.query.value : this.query,
+      horizon: data.horizon.present ? data.horizon.value : this.horizon,
+      finished: data.finished.present ? data.finished.value : this.finished,
+      starred: data.starred.present ? data.starred.value : this.starred,
+      priority: data.priority.present ? data.priority.value : this.priority,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedFilter(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('listId: $listId, ')
+          ..write('query: $query, ')
+          ..write('horizon: $horizon, ')
+          ..write('finished: $finished, ')
+          ..write('starred: $starred, ')
+          ..write('priority: $priority')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    name,
+    listId,
+    query,
+    horizon,
+    finished,
+    starred,
+    priority,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedFilter &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.name == this.name &&
+          other.listId == this.listId &&
+          other.query == this.query &&
+          other.horizon == this.horizon &&
+          other.finished == this.finished &&
+          other.starred == this.starred &&
+          other.priority == this.priority);
+}
+
+class SavedFiltersCompanion extends UpdateCompanion<SavedFilter> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<String> name;
+  final Value<String?> listId;
+  final Value<String> query;
+  final Value<int?> horizon;
+  final Value<bool> finished;
+  final Value<bool> starred;
+  final Value<int?> priority;
+  final Value<int> rowid;
+  const SavedFiltersCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.name = const Value.absent(),
+    this.listId = const Value.absent(),
+    this.query = const Value.absent(),
+    this.horizon = const Value.absent(),
+    this.finished = const Value.absent(),
+    this.starred = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavedFiltersCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    required String name,
+    this.listId = const Value.absent(),
+    required String query,
+    this.horizon = const Value.absent(),
+    required bool finished,
+    required bool starred,
+    this.priority = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       name = Value(name),
+       query = Value(query),
+       finished = Value(finished),
+       starred = Value(starred);
+  static Insertable<SavedFilter> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<String>? name,
+    Expression<String>? listId,
+    Expression<String>? query,
+    Expression<int>? horizon,
+    Expression<bool>? finished,
+    Expression<bool>? starred,
+    Expression<int>? priority,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (name != null) 'name': name,
+      if (listId != null) 'list_id': listId,
+      if (query != null) 'query': query,
+      if (horizon != null) 'horizon': horizon,
+      if (finished != null) 'finished': finished,
+      if (starred != null) 'starred': starred,
+      if (priority != null) 'priority': priority,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavedFiltersCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<String>? name,
+    Value<String?>? listId,
+    Value<String>? query,
+    Value<int?>? horizon,
+    Value<bool>? finished,
+    Value<bool>? starred,
+    Value<int?>? priority,
+    Value<int>? rowid,
+  }) {
+    return SavedFiltersCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      name: name ?? this.name,
+      listId: listId ?? this.listId,
+      query: query ?? this.query,
+      horizon: horizon ?? this.horizon,
+      finished: finished ?? this.finished,
+      starred: starred ?? this.starred,
+      priority: priority ?? this.priority,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (listId.present) {
+      map['list_id'] = Variable<String>(listId.value);
+    }
+    if (query.present) {
+      map['query'] = Variable<String>(query.value);
+    }
+    if (horizon.present) {
+      map['horizon'] = Variable<int>(horizon.value);
+    }
+    if (finished.present) {
+      map['finished'] = Variable<bool>(finished.value);
+    }
+    if (starred.present) {
+      map['starred'] = Variable<bool>(starred.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedFiltersCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('name: $name, ')
+          ..write('listId: $listId, ')
+          ..write('query: $query, ')
+          ..write('horizon: $horizon, ')
+          ..write('finished: $finished, ')
+          ..write('starred: $starred, ')
+          ..write('priority: $priority, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaskFilesTable extends TaskFiles
+    with TableInfo<$TaskFilesTable, TaskFile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaskFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdUsMeta = const VerificationMeta(
+    'createdUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdUs = GeneratedColumn<int>(
+    'created_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedUsMeta = const VerificationMeta(
+    'updatedUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedUs = GeneratedColumn<int>(
+    'updated_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modifiedByMeta = const VerificationMeta(
+    'modifiedBy',
+  );
+  @override
+  late final GeneratedColumn<String> modifiedBy = GeneratedColumn<String>(
+    'modified_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tasks (id)',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _digestMeta = const VerificationMeta('digest');
+  @override
+  late final GeneratedColumn<String> digest = GeneratedColumn<String>(
+    'digest',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    taskId,
+    name,
+    content,
+    digest,
+    size,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'task_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskFile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('created_us')) {
+      context.handle(
+        _createdUsMeta,
+        createdUs.isAcceptableOrUnknown(data['created_us']!, _createdUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdUsMeta);
+    }
+    if (data.containsKey('updated_us')) {
+      context.handle(
+        _updatedUsMeta,
+        updatedUs.isAcceptableOrUnknown(data['updated_us']!, _updatedUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedUsMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('modified_by')) {
+      context.handle(
+        _modifiedByMeta,
+        modifiedBy.isAcceptableOrUnknown(data['modified_by']!, _modifiedByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modifiedByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taskIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('digest')) {
+      context.handle(
+        _digestMeta,
+        digest.isAcceptableOrUnknown(data['digest']!, _digestMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_digestMeta);
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaskFile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskFile(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_us'],
+      )!,
+      updatedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_us'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      modifiedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modified_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      digest: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}digest'],
+      )!,
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+    );
+  }
+
+  @override
+  $TaskFilesTable createAlias(String alias) {
+    return $TaskFilesTable(attachedDatabase, alias);
+  }
+}
+
+class TaskFile extends DataClass implements Insertable<TaskFile> {
+  final String id;
+  final int createdUs;
+  final int updatedUs;
+  final int version;
+  final String modifiedBy;
+  final bool deleted;
+  final String taskId;
+  final String name;
+  final String content;
+  final String digest;
+  final int size;
+  const TaskFile({
+    required this.id,
+    required this.createdUs,
+    required this.updatedUs,
+    required this.version,
+    required this.modifiedBy,
+    required this.deleted,
+    required this.taskId,
+    required this.name,
+    required this.content,
+    required this.digest,
+    required this.size,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_us'] = Variable<int>(createdUs);
+    map['updated_us'] = Variable<int>(updatedUs);
+    map['version'] = Variable<int>(version);
+    map['modified_by'] = Variable<String>(modifiedBy);
+    map['deleted'] = Variable<bool>(deleted);
+    map['task_id'] = Variable<String>(taskId);
+    map['name'] = Variable<String>(name);
+    map['content'] = Variable<String>(content);
+    map['digest'] = Variable<String>(digest);
+    map['size'] = Variable<int>(size);
+    return map;
+  }
+
+  TaskFilesCompanion toCompanion(bool nullToAbsent) {
+    return TaskFilesCompanion(
+      id: Value(id),
+      createdUs: Value(createdUs),
+      updatedUs: Value(updatedUs),
+      version: Value(version),
+      modifiedBy: Value(modifiedBy),
+      deleted: Value(deleted),
+      taskId: Value(taskId),
+      name: Value(name),
+      content: Value(content),
+      digest: Value(digest),
+      size: Value(size),
+    );
+  }
+
+  factory TaskFile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskFile(
+      id: serializer.fromJson<String>(json['id']),
+      createdUs: serializer.fromJson<int>(json['createdUs']),
+      updatedUs: serializer.fromJson<int>(json['updatedUs']),
+      version: serializer.fromJson<int>(json['version']),
+      modifiedBy: serializer.fromJson<String>(json['modifiedBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      taskId: serializer.fromJson<String>(json['taskId']),
+      name: serializer.fromJson<String>(json['name']),
+      content: serializer.fromJson<String>(json['content']),
+      digest: serializer.fromJson<String>(json['digest']),
+      size: serializer.fromJson<int>(json['size']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdUs': serializer.toJson<int>(createdUs),
+      'updatedUs': serializer.toJson<int>(updatedUs),
+      'version': serializer.toJson<int>(version),
+      'modifiedBy': serializer.toJson<String>(modifiedBy),
+      'deleted': serializer.toJson<bool>(deleted),
+      'taskId': serializer.toJson<String>(taskId),
+      'name': serializer.toJson<String>(name),
+      'content': serializer.toJson<String>(content),
+      'digest': serializer.toJson<String>(digest),
+      'size': serializer.toJson<int>(size),
+    };
+  }
+
+  TaskFile copyWith({
+    String? id,
+    int? createdUs,
+    int? updatedUs,
+    int? version,
+    String? modifiedBy,
+    bool? deleted,
+    String? taskId,
+    String? name,
+    String? content,
+    String? digest,
+    int? size,
+  }) => TaskFile(
+    id: id ?? this.id,
+    createdUs: createdUs ?? this.createdUs,
+    updatedUs: updatedUs ?? this.updatedUs,
+    version: version ?? this.version,
+    modifiedBy: modifiedBy ?? this.modifiedBy,
+    deleted: deleted ?? this.deleted,
+    taskId: taskId ?? this.taskId,
+    name: name ?? this.name,
+    content: content ?? this.content,
+    digest: digest ?? this.digest,
+    size: size ?? this.size,
+  );
+  TaskFile copyWithCompanion(TaskFilesCompanion data) {
+    return TaskFile(
+      id: data.id.present ? data.id.value : this.id,
+      createdUs: data.createdUs.present ? data.createdUs.value : this.createdUs,
+      updatedUs: data.updatedUs.present ? data.updatedUs.value : this.updatedUs,
+      version: data.version.present ? data.version.value : this.version,
+      modifiedBy: data.modifiedBy.present
+          ? data.modifiedBy.value
+          : this.modifiedBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      name: data.name.present ? data.name.value : this.name,
+      content: data.content.present ? data.content.value : this.content,
+      digest: data.digest.present ? data.digest.value : this.digest,
+      size: data.size.present ? data.size.value : this.size,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskFile(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('taskId: $taskId, ')
+          ..write('name: $name, ')
+          ..write('content: $content, ')
+          ..write('digest: $digest, ')
+          ..write('size: $size')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdUs,
+    updatedUs,
+    version,
+    modifiedBy,
+    deleted,
+    taskId,
+    name,
+    content,
+    digest,
+    size,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskFile &&
+          other.id == this.id &&
+          other.createdUs == this.createdUs &&
+          other.updatedUs == this.updatedUs &&
+          other.version == this.version &&
+          other.modifiedBy == this.modifiedBy &&
+          other.deleted == this.deleted &&
+          other.taskId == this.taskId &&
+          other.name == this.name &&
+          other.content == this.content &&
+          other.digest == this.digest &&
+          other.size == this.size);
+}
+
+class TaskFilesCompanion extends UpdateCompanion<TaskFile> {
+  final Value<String> id;
+  final Value<int> createdUs;
+  final Value<int> updatedUs;
+  final Value<int> version;
+  final Value<String> modifiedBy;
+  final Value<bool> deleted;
+  final Value<String> taskId;
+  final Value<String> name;
+  final Value<String> content;
+  final Value<String> digest;
+  final Value<int> size;
+  final Value<int> rowid;
+  const TaskFilesCompanion({
+    this.id = const Value.absent(),
+    this.createdUs = const Value.absent(),
+    this.updatedUs = const Value.absent(),
+    this.version = const Value.absent(),
+    this.modifiedBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.content = const Value.absent(),
+    this.digest = const Value.absent(),
+    this.size = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaskFilesCompanion.insert({
+    required String id,
+    required int createdUs,
+    required int updatedUs,
+    required int version,
+    required String modifiedBy,
+    this.deleted = const Value.absent(),
+    required String taskId,
+    required String name,
+    required String content,
+    required String digest,
+    required int size,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       createdUs = Value(createdUs),
+       updatedUs = Value(updatedUs),
+       version = Value(version),
+       modifiedBy = Value(modifiedBy),
+       taskId = Value(taskId),
+       name = Value(name),
+       content = Value(content),
+       digest = Value(digest),
+       size = Value(size);
+  static Insertable<TaskFile> custom({
+    Expression<String>? id,
+    Expression<int>? createdUs,
+    Expression<int>? updatedUs,
+    Expression<int>? version,
+    Expression<String>? modifiedBy,
+    Expression<bool>? deleted,
+    Expression<String>? taskId,
+    Expression<String>? name,
+    Expression<String>? content,
+    Expression<String>? digest,
+    Expression<int>? size,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdUs != null) 'created_us': createdUs,
+      if (updatedUs != null) 'updated_us': updatedUs,
+      if (version != null) 'version': version,
+      if (modifiedBy != null) 'modified_by': modifiedBy,
+      if (deleted != null) 'deleted': deleted,
+      if (taskId != null) 'task_id': taskId,
+      if (name != null) 'name': name,
+      if (content != null) 'content': content,
+      if (digest != null) 'digest': digest,
+      if (size != null) 'size': size,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaskFilesCompanion copyWith({
+    Value<String>? id,
+    Value<int>? createdUs,
+    Value<int>? updatedUs,
+    Value<int>? version,
+    Value<String>? modifiedBy,
+    Value<bool>? deleted,
+    Value<String>? taskId,
+    Value<String>? name,
+    Value<String>? content,
+    Value<String>? digest,
+    Value<int>? size,
+    Value<int>? rowid,
+  }) {
+    return TaskFilesCompanion(
+      id: id ?? this.id,
+      createdUs: createdUs ?? this.createdUs,
+      updatedUs: updatedUs ?? this.updatedUs,
+      version: version ?? this.version,
+      modifiedBy: modifiedBy ?? this.modifiedBy,
+      deleted: deleted ?? this.deleted,
+      taskId: taskId ?? this.taskId,
+      name: name ?? this.name,
+      content: content ?? this.content,
+      digest: digest ?? this.digest,
+      size: size ?? this.size,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdUs.present) {
+      map['created_us'] = Variable<int>(createdUs.value);
+    }
+    if (updatedUs.present) {
+      map['updated_us'] = Variable<int>(updatedUs.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (modifiedBy.present) {
+      map['modified_by'] = Variable<String>(modifiedBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (digest.present) {
+      map['digest'] = Variable<String>(digest.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskFilesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdUs: $createdUs, ')
+          ..write('updatedUs: $updatedUs, ')
+          ..write('version: $version, ')
+          ..write('modifiedBy: $modifiedBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('taskId: $taskId, ')
+          ..write('name: $name, ')
+          ..write('content: $content, ')
+          ..write('digest: $digest, ')
+          ..write('size: $size, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AgendaDatabase extends GeneratedDatabase {
   _$AgendaDatabase(QueryExecutor e) : super(e);
   $AgendaDatabaseManager get managers => $AgendaDatabaseManager(this);
@@ -8361,6 +9825,8 @@ abstract class _$AgendaDatabase extends GeneratedDatabase {
   late final $WorkLogsTable workLogs = $WorkLogsTable(this);
   late final $RoutinesTable routines = $RoutinesTable(this);
   late final $AlarmMarksTable alarmMarks = $AlarmMarksTable(this);
+  late final $SavedFiltersTable savedFilters = $SavedFiltersTable(this);
+  late final $TaskFilesTable taskFiles = $TaskFilesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8379,6 +9845,8 @@ abstract class _$AgendaDatabase extends GeneratedDatabase {
     workLogs,
     routines,
     alarmMarks,
+    savedFilters,
+    taskFiles,
   ];
 }
 
@@ -8606,6 +10074,24 @@ final class $$TaskListsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SavedFiltersTable, List<SavedFilter>>
+  _savedFiltersRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.savedFilters,
+    aliasName: 'task_lists__id__saved_filters__list_id',
+  );
+
+  $$SavedFiltersTableProcessedTableManager get savedFiltersRefs {
+    final manager = $$SavedFiltersTableTableManager(
+      $_db,
+      $_db.savedFilters,
+    ).filter((f) => f.listId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_savedFiltersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TaskListsTableFilterComposer
@@ -8708,6 +10194,31 @@ class $$TaskListsTableFilterComposer
           }) => $$WorkLogsTableFilterComposer(
             $db: $db,
             $table: $db.workLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> savedFiltersRefs(
+    Expression<bool> Function($$SavedFiltersTableFilterComposer f) f,
+  ) {
+    final $$SavedFiltersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedFilters,
+      getReferencedColumn: (t) => t.listId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedFiltersTableFilterComposer(
+            $db: $db,
+            $table: $db.savedFilters,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8870,6 +10381,31 @@ class $$TaskListsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> savedFiltersRefs<T extends Object>(
+    Expression<T> Function($$SavedFiltersTableAnnotationComposer a) f,
+  ) {
+    final $$SavedFiltersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedFilters,
+      getReferencedColumn: (t) => t.listId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedFiltersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savedFilters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TaskListsTableTableManager
@@ -8885,7 +10421,11 @@ class $$TaskListsTableTableManager
           $$TaskListsTableUpdateCompanionBuilder,
           (TaskList, $$TaskListsTableReferences),
           TaskList,
-          PrefetchHooks Function({bool tasksRefs, bool workLogsRefs})
+          PrefetchHooks Function({
+            bool tasksRefs,
+            bool workLogsRefs,
+            bool savedFiltersRefs,
+          })
         > {
   $$TaskListsTableTableManager(_$AgendaDatabase db, $TaskListsTable table)
     : super(
@@ -8958,56 +10498,86 @@ class $$TaskListsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({tasksRefs = false, workLogsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (tasksRefs) db.tasks,
-                if (workLogsRefs) db.workLogs,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (tasksRefs)
-                    await $_getPrefetchedDataByColumns<
-                      TaskList,
-                      $TaskListsTable,
-                      Task,
-                      $TasksTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$TaskListsTableReferences
-                          ._tasksRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$TaskListsTableReferences(db, table, p0).tasksRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'list_id',
-                      typedResults: items,
-                    ),
-                  if (workLogsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      TaskList,
-                      $TaskListsTable,
-                      WorkLog,
-                      $WorkLogsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$TaskListsTableReferences
-                          ._workLogsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$TaskListsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).workLogsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'project_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                tasksRefs = false,
+                workLogsRefs = false,
+                savedFiltersRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (tasksRefs) db.tasks,
+                    if (workLogsRefs) db.workLogs,
+                    if (savedFiltersRefs) db.savedFilters,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (tasksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TaskList,
+                          $TaskListsTable,
+                          Task,
+                          $TasksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TaskListsTableReferences
+                              ._tasksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TaskListsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).tasksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'list_id',
+                          typedResults: items,
+                        ),
+                      if (workLogsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TaskList,
+                          $TaskListsTable,
+                          WorkLog,
+                          $WorkLogsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TaskListsTableReferences
+                              ._workLogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TaskListsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).workLogsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
+                      if (savedFiltersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TaskList,
+                          $TaskListsTable,
+                          SavedFilter,
+                          $SavedFiltersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TaskListsTableReferences
+                              ._savedFiltersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TaskListsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savedFiltersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'list_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -9024,7 +10594,11 @@ typedef $$TaskListsTableProcessedTableManager =
       $$TaskListsTableUpdateCompanionBuilder,
       (TaskList, $$TaskListsTableReferences),
       TaskList,
-      PrefetchHooks Function({bool tasksRefs, bool workLogsRefs})
+      PrefetchHooks Function({
+        bool tasksRefs,
+        bool workLogsRefs,
+        bool savedFiltersRefs,
+      })
     >;
 typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   required String id,
@@ -9207,6 +10781,24 @@ final class $$TasksTableReferences
     ).filter((f) => f.taskId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_workLogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TaskFilesTable, List<TaskFile>>
+  _taskFilesRefsTable(_$AgendaDatabase db) => MultiTypedResultKey.fromTable(
+    db.taskFiles,
+    aliasName: 'tasks__id__task_files__task_id',
+  );
+
+  $$TaskFilesTableProcessedTableManager get taskFilesRefs {
+    final manager = $$TaskFilesTableTableManager(
+      $_db,
+      $_db.taskFiles,
+    ).filter((f) => f.taskId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_taskFilesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -9499,6 +11091,31 @@ class $$TasksTableFilterComposer
           }) => $$WorkLogsTableFilterComposer(
             $db: $db,
             $table: $db.workLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> taskFilesRefs(
+    Expression<bool> Function($$TaskFilesTableFilterComposer f) f,
+  ) {
+    final $$TaskFilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.taskFiles,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TaskFilesTableFilterComposer(
+            $db: $db,
+            $table: $db.taskFiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9938,6 +11555,31 @@ class $$TasksTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> taskFilesRefs<T extends Object>(
+    Expression<T> Function($$TaskFilesTableAnnotationComposer a) f,
+  ) {
+    final $$TaskFilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.taskFiles,
+      getReferencedColumn: (t) => t.taskId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TaskFilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.taskFiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TasksTableTableManager
@@ -9961,6 +11603,7 @@ class $$TasksTableTableManager
             bool taskEdgesRefs,
             bool dependentEdges,
             bool workLogsRefs,
+            bool taskFilesRefs,
           })
         > {
   $$TasksTableTableManager(_$AgendaDatabase db, $TasksTable table)
@@ -10103,6 +11746,7 @@ class $$TasksTableTableManager
                 taskEdgesRefs = false,
                 dependentEdges = false,
                 workLogsRefs = false,
+                taskFilesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -10112,6 +11756,7 @@ class $$TasksTableTableManager
                     if (taskEdgesRefs) db.taskEdges,
                     if (dependentEdges) db.taskEdges,
                     if (workLogsRefs) db.workLogs,
+                    if (taskFilesRefs) db.taskFiles,
                   ],
                   addJoins:
                       <
@@ -10256,6 +11901,26 @@ class $$TasksTableTableManager
                           referencedColumn: 'task_id',
                           typedResults: items,
                         ),
+                      if (taskFilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Task,
+                          $TasksTable,
+                          TaskFile,
+                          $TaskFilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TasksTableReferences
+                              ._taskFilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TasksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).taskFilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'task_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10284,6 +11949,7 @@ typedef $$TasksTableProcessedTableManager =
         bool taskEdgesRefs,
         bool dependentEdges,
         bool workLogsRefs,
+        bool taskFilesRefs,
       })
     >;
 typedef $$ChangesTableCreateCompanionBuilder = ChangesCompanion Function({
@@ -10579,6 +12245,7 @@ typedef $$PreferencesTableCreateCompanionBuilder =
       required int version,
       required String modifiedBy,
       Value<bool> deleted,
+      Value<bool> weighted,
       Value<int> scale,
       Value<bool> showDue,
       required int startDays,
@@ -10595,6 +12262,7 @@ typedef $$PreferencesTableUpdateCompanionBuilder =
       Value<int> version,
       Value<String> modifiedBy,
       Value<bool> deleted,
+      Value<bool> weighted,
       Value<int> scale,
       Value<bool> showDue,
       Value<int> startDays,
@@ -10640,6 +12308,11 @@ class $$PreferencesTableFilterComposer
 
   ColumnFilters<bool> get deleted => $composableBuilder(
     column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get weighted => $composableBuilder(
+    column: $table.weighted,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10713,6 +12386,11 @@ class $$PreferencesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get weighted => $composableBuilder(
+    column: $table.weighted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get scale => $composableBuilder(
     column: $table.scale,
     builder: (column) => ColumnOrderings(column),
@@ -10773,6 +12451,9 @@ class $$PreferencesTableAnnotationComposer
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
 
+  GeneratedColumn<bool> get weighted =>
+      $composableBuilder(column: $table.weighted, builder: (column) => column);
+
   GeneratedColumn<int> get scale =>
       $composableBuilder(column: $table.scale, builder: (column) => column);
 
@@ -10829,6 +12510,7 @@ class $$PreferencesTableTableManager
                 Value<int> version = const Value.absent(),
                 Value<String> modifiedBy = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> weighted = const Value.absent(),
                 Value<int> scale = const Value.absent(),
                 Value<bool> showDue = const Value.absent(),
                 Value<int> startDays = const Value.absent(),
@@ -10843,6 +12525,7 @@ class $$PreferencesTableTableManager
                 version: version,
                 modifiedBy: modifiedBy,
                 deleted: deleted,
+                weighted: weighted,
                 scale: scale,
                 showDue: showDue,
                 startDays: startDays,
@@ -10859,6 +12542,7 @@ class $$PreferencesTableTableManager
                 required int version,
                 required String modifiedBy,
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> weighted = const Value.absent(),
                 Value<int> scale = const Value.absent(),
                 Value<bool> showDue = const Value.absent(),
                 required int startDays,
@@ -10873,6 +12557,7 @@ class $$PreferencesTableTableManager
                 version: version,
                 modifiedBy: modifiedBy,
                 deleted: deleted,
+                weighted: weighted,
                 scale: scale,
                 showDue: showDue,
                 startDays: startDays,
@@ -14300,6 +15985,904 @@ typedef $$AlarmMarksTableProcessedTableManager =
       AlarmMark,
       PrefetchHooks Function()
     >;
+typedef $$SavedFiltersTableCreateCompanionBuilder =
+    SavedFiltersCompanion Function({
+      required String id,
+      required int createdUs,
+      required int updatedUs,
+      required int version,
+      required String modifiedBy,
+      Value<bool> deleted,
+      required String name,
+      Value<String?> listId,
+      required String query,
+      Value<int?> horizon,
+      required bool finished,
+      required bool starred,
+      Value<int?> priority,
+      Value<int> rowid,
+    });
+typedef $$SavedFiltersTableUpdateCompanionBuilder =
+    SavedFiltersCompanion Function({
+      Value<String> id,
+      Value<int> createdUs,
+      Value<int> updatedUs,
+      Value<int> version,
+      Value<String> modifiedBy,
+      Value<bool> deleted,
+      Value<String> name,
+      Value<String?> listId,
+      Value<String> query,
+      Value<int?> horizon,
+      Value<bool> finished,
+      Value<bool> starred,
+      Value<int?> priority,
+      Value<int> rowid,
+    });
+
+final class $$SavedFiltersTableReferences
+    extends BaseReferences<_$AgendaDatabase, $SavedFiltersTable, SavedFilter> {
+  $$SavedFiltersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TaskListsTable _listIdTable(_$AgendaDatabase db) =>
+      db.taskLists.createAlias('saved_filters__list_id__task_lists__id');
+
+  $$TaskListsTableProcessedTableManager? get listId {
+    final $_column = $_itemColumn<String>('list_id');
+    if ($_column == null) return null;
+    final manager = $$TaskListsTableTableManager(
+      $_db,
+      $_db.taskLists,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_listIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavedFiltersTableFilterComposer
+    extends Composer<_$AgendaDatabase, $SavedFiltersTable> {
+  $$SavedFiltersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get horizon => $composableBuilder(
+    column: $table.horizon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get starred => $composableBuilder(
+    column: $table.starred,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TaskListsTableFilterComposer get listId {
+    final $$TaskListsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.taskLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TaskListsTableFilterComposer(
+            $db: $db,
+            $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedFiltersTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $SavedFiltersTable> {
+  $$SavedFiltersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get query => $composableBuilder(
+    column: $table.query,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get horizon => $composableBuilder(
+    column: $table.horizon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get starred => $composableBuilder(
+    column: $table.starred,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TaskListsTableOrderingComposer get listId {
+    final $$TaskListsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.taskLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TaskListsTableOrderingComposer(
+            $db: $db,
+            $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedFiltersTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $SavedFiltersTable> {
+  $$SavedFiltersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get query =>
+      $composableBuilder(column: $table.query, builder: (column) => column);
+
+  GeneratedColumn<int> get horizon =>
+      $composableBuilder(column: $table.horizon, builder: (column) => column);
+
+  GeneratedColumn<bool> get finished =>
+      $composableBuilder(column: $table.finished, builder: (column) => column);
+
+  GeneratedColumn<bool> get starred =>
+      $composableBuilder(column: $table.starred, builder: (column) => column);
+
+  GeneratedColumn<int> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  $$TaskListsTableAnnotationComposer get listId {
+    final $$TaskListsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.listId,
+      referencedTable: $db.taskLists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TaskListsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.taskLists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedFiltersTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $SavedFiltersTable,
+          SavedFilter,
+          $$SavedFiltersTableFilterComposer,
+          $$SavedFiltersTableOrderingComposer,
+          $$SavedFiltersTableAnnotationComposer,
+          $$SavedFiltersTableCreateCompanionBuilder,
+          $$SavedFiltersTableUpdateCompanionBuilder,
+          (SavedFilter, $$SavedFiltersTableReferences),
+          SavedFilter,
+          PrefetchHooks Function({bool listId})
+        > {
+  $$SavedFiltersTableTableManager(_$AgendaDatabase db, $SavedFiltersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedFiltersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedFiltersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedFiltersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> listId = const Value.absent(),
+                Value<String> query = const Value.absent(),
+                Value<int?> horizon = const Value.absent(),
+                Value<bool> finished = const Value.absent(),
+                Value<bool> starred = const Value.absent(),
+                Value<int?> priority = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedFiltersCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                name: name,
+                listId: listId,
+                query: query,
+                horizon: horizon,
+                finished: finished,
+                starred: starred,
+                priority: priority,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                required String name,
+                Value<String?> listId = const Value.absent(),
+                required String query,
+                Value<int?> horizon = const Value.absent(),
+                required bool finished,
+                required bool starred,
+                Value<int?> priority = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedFiltersCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                name: name,
+                listId: listId,
+                query: query,
+                horizon: horizon,
+                finished: finished,
+                starred: starred,
+                priority: priority,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedFiltersTable, SavedFilter>(table),
+                  $$SavedFiltersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({listId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (listId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.listId,
+                        referencedTable: $$SavedFiltersTableReferences
+                            ._listIdTable(db),
+                        referencedColumn: $$SavedFiltersTableReferences
+                            ._listIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavedFiltersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $SavedFiltersTable,
+      SavedFilter,
+      $$SavedFiltersTableFilterComposer,
+      $$SavedFiltersTableOrderingComposer,
+      $$SavedFiltersTableAnnotationComposer,
+      $$SavedFiltersTableCreateCompanionBuilder,
+      $$SavedFiltersTableUpdateCompanionBuilder,
+      (SavedFilter, $$SavedFiltersTableReferences),
+      SavedFilter,
+      PrefetchHooks Function({bool listId})
+    >;
+typedef $$TaskFilesTableCreateCompanionBuilder = TaskFilesCompanion Function({
+  required String id,
+  required int createdUs,
+  required int updatedUs,
+  required int version,
+  required String modifiedBy,
+  Value<bool> deleted,
+  required String taskId,
+  required String name,
+  required String content,
+  required String digest,
+  required int size,
+  Value<int> rowid,
+});
+typedef $$TaskFilesTableUpdateCompanionBuilder = TaskFilesCompanion Function({
+  Value<String> id,
+  Value<int> createdUs,
+  Value<int> updatedUs,
+  Value<int> version,
+  Value<String> modifiedBy,
+  Value<bool> deleted,
+  Value<String> taskId,
+  Value<String> name,
+  Value<String> content,
+  Value<String> digest,
+  Value<int> size,
+  Value<int> rowid,
+});
+
+final class $$TaskFilesTableReferences
+    extends BaseReferences<_$AgendaDatabase, $TaskFilesTable, TaskFile> {
+  $$TaskFilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TasksTable _taskIdTable(_$AgendaDatabase db) =>
+      db.tasks.createAlias('task_files__task_id__tasks__id');
+
+  $$TasksTableProcessedTableManager get taskId {
+    final $_column = $_itemColumn<String>('task_id')!;
+
+    final manager = $$TasksTableTableManager(
+      $_db,
+      $_db.tasks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_taskIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TaskFilesTableFilterComposer
+    extends Composer<_$AgendaDatabase, $TaskFilesTable> {
+  $$TaskFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get digest => $composableBuilder(
+    column: $table.digest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TasksTableFilterComposer get taskId {
+    final $$TasksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableFilterComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TaskFilesTableOrderingComposer
+    extends Composer<_$AgendaDatabase, $TaskFilesTable> {
+  $$TaskFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdUs => $composableBuilder(
+    column: $table.createdUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedUs => $composableBuilder(
+    column: $table.updatedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get digest => $composableBuilder(
+    column: $table.digest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TasksTableOrderingComposer get taskId {
+    final $$TasksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TaskFilesTableAnnotationComposer
+    extends Composer<_$AgendaDatabase, $TaskFilesTable> {
+  $$TaskFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get createdUs =>
+      $composableBuilder(column: $table.createdUs, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedUs =>
+      $composableBuilder(column: $table.updatedUs, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get modifiedBy => $composableBuilder(
+    column: $table.modifiedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get digest =>
+      $composableBuilder(column: $table.digest, builder: (column) => column);
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  $$TasksTableAnnotationComposer get taskId {
+    final $$TasksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TaskFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AgendaDatabase,
+          $TaskFilesTable,
+          TaskFile,
+          $$TaskFilesTableFilterComposer,
+          $$TaskFilesTableOrderingComposer,
+          $$TaskFilesTableAnnotationComposer,
+          $$TaskFilesTableCreateCompanionBuilder,
+          $$TaskFilesTableUpdateCompanionBuilder,
+          (TaskFile, $$TaskFilesTableReferences),
+          TaskFile,
+          PrefetchHooks Function({bool taskId})
+        > {
+  $$TaskFilesTableTableManager(_$AgendaDatabase db, $TaskFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaskFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaskFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaskFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> createdUs = const Value.absent(),
+                Value<int> updatedUs = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> modifiedBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<String> taskId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String> digest = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskFilesCompanion(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                taskId: taskId,
+                name: name,
+                content: content,
+                digest: digest,
+                size: size,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int createdUs,
+                required int updatedUs,
+                required int version,
+                required String modifiedBy,
+                Value<bool> deleted = const Value.absent(),
+                required String taskId,
+                required String name,
+                required String content,
+                required String digest,
+                required int size,
+                Value<int> rowid = const Value.absent(),
+              }) => TaskFilesCompanion.insert(
+                id: id,
+                createdUs: createdUs,
+                updatedUs: updatedUs,
+                version: version,
+                modifiedBy: modifiedBy,
+                deleted: deleted,
+                taskId: taskId,
+                name: name,
+                content: content,
+                digest: digest,
+                size: size,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaskFilesTable, TaskFile>(table),
+                  $$TaskFilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({taskId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (taskId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.taskId,
+                        referencedTable: $$TaskFilesTableReferences
+                            ._taskIdTable(db),
+                        referencedColumn: $$TaskFilesTableReferences
+                            ._taskIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TaskFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AgendaDatabase,
+      $TaskFilesTable,
+      TaskFile,
+      $$TaskFilesTableFilterComposer,
+      $$TaskFilesTableOrderingComposer,
+      $$TaskFilesTableAnnotationComposer,
+      $$TaskFilesTableCreateCompanionBuilder,
+      $$TaskFilesTableUpdateCompanionBuilder,
+      (TaskFile, $$TaskFilesTableReferences),
+      TaskFile,
+      PrefetchHooks Function({bool taskId})
+    >;
 
 class $AgendaDatabaseManager {
   final _$AgendaDatabase _db;
@@ -14330,4 +16913,8 @@ class $AgendaDatabaseManager {
       $$RoutinesTableTableManager(_db, _db.routines);
   $$AlarmMarksTableTableManager get alarmMarks =>
       $$AlarmMarksTableTableManager(_db, _db.alarmMarks);
+  $$SavedFiltersTableTableManager get savedFilters =>
+      $$SavedFiltersTableTableManager(_db, _db.savedFilters);
+  $$TaskFilesTableTableManager get taskFiles =>
+      $$TaskFilesTableTableManager(_db, _db.taskFiles);
 }

@@ -174,7 +174,7 @@ def read(db):
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
         assert conn.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         return {t: conn.execute(f"SELECT * FROM {t}").fetchall()
-                for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments", "cycles", "task_edges", "work_logs", "routines", "alarm_marks"]}
+                for t in ["local_metadata", "task_lists", "tasks", "changes", "preferences", "milestones", "planners", "appointments", "cycles", "task_edges", "work_logs", "routines", "alarm_marks", "saved_filters", "task_files"]}
 
 
 def resize_home(window, view):

@@ -22,7 +22,7 @@ class Rule {
     parseDay(start);
     if (until != null) parseDay(until!);
     if (semester != null) parseDay(semester!);
-    if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].contains(freq) ||
+    if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY', 'AFTER'].contains(freq) ||
         interval < 1 ||
         (count ?? 1) < 1 ||
         weekdays.any((n) => n < 1 || n > 7) ||
@@ -38,6 +38,7 @@ class Rule {
     }
   }
   final String start, freq;
+  bool get afterCompletion => freq == 'AFTER';
   final int interval, parity;
   final List<int> weekdays;
   final int? count;
@@ -63,6 +64,10 @@ class Rule {
     parity: m['parity'],
   );
   Iterable<String> dates(String through) sync* {
+    if (afterCompletion) {
+      if (start.compareTo(through) <= 0) yield start;
+      return;
+    }
     final a = civilDate(start);
     final last = civilDate(
       until != null && until!.compareTo(through) < 0 ? until! : through,
@@ -163,10 +168,12 @@ class Series {
     this.paused = false,
     Set<String>? excluded,
     Map<String, String>? members,
+    Map<String, int>? generatedVersions,
     Map<String, dynamic>? seeds,
     Map<String, dynamic>? exceptions,
   }) : excluded = excluded ?? {},
        members = members ?? {},
+       generatedVersions = generatedVersions ?? {},
        seeds = seeds ?? {},
        exceptions = exceptions ?? {};
   final String id, source, uid;
@@ -176,6 +183,9 @@ class Series {
   final Set<String> excluded;
   Rule rule;
   final Map<String, String> members;
+  // Track the last automatically generated revision so an undo cannot
+  // hide an occurrence which has subsequently been edited.
+  final Map<String, int> generatedVersions;
   // Each segment is anchored at an original date, independent of moved dates.
   final Map<String, dynamic> seeds, exceptions;
   bool get subscription => feed && uid.isEmpty;
@@ -192,7 +202,7 @@ class Series {
   bool hidden(String date) =>
       excluded.contains(date) ||
       exceptions.containsKey(date) && exceptions[date] == null ||
-      stop != null && date.compareTo(stop!) >= 0;
+      !rule.afterCompletion && stop != null && date.compareTo(stop!) >= 0;
   Map<String, dynamic> toJson() => {
     'rule': rule,
     'source': source,
@@ -203,6 +213,7 @@ class Series {
     'paused': paused,
     'excluded': excluded.toList(),
     'members': members,
+    if (rule.afterCompletion) 'generatedVersions': generatedVersions,
     'seeds': seeds,
     'exceptions': exceptions,
   };
@@ -217,6 +228,7 @@ class Series {
     paused: m['paused'],
     excluded: Set<String>.from(m['excluded'] ?? []),
     members: Map<String, String>.from(m['members']),
+    generatedVersions: Map<String, int>.from(m['generatedVersions'] ?? {}),
     seeds: m['seeds'],
     exceptions: m['exceptions'],
   );

@@ -322,7 +322,7 @@ extension _Backgrounds on _WorkspaceState {
                   padding: EdgeInsets.only(bottom: 12),
                   child: Text('选择后统一应用到所有页面和列表，清除单页设置。', style: context.small),
                 ),
-              if (pack == null)
+              if (!mobile && pack == null)
                 Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
@@ -381,7 +381,7 @@ extension _Backgrounds on _WorkspaceState {
                         ),
                       ),
                     ),
-                  if (pack == null)
+                  if (!mobile && pack == null)
                     for (var i = 0; i < StylePack.count; i++)
                       Tooltip(
                         message: '需开启 MSToDo Style DLC',

@@ -15,6 +15,8 @@ class Board {
     this.requirements = const {},
     this.efforts = const [],
     this.marks = const {},
+    this.filters = const [],
+    this.attachments = const [],
   }) : lists = {for (final list in projects) list.id: list},
        nodes = {for (final task in tasks) task.id: task} {
     for (final node in nodes.values) {
@@ -22,6 +24,8 @@ class Board {
     }
   }
   final Routine routine;
+  final List<TaskFilter> filters;
+  final List<AttachmentInfo> attachments;
   final Map<String, Set<String>> requirements;
   final List<Effort> efforts;
   final Map<String, Mark> marks;
@@ -101,8 +105,10 @@ class Board {
         var done = 0, total = 0;
         if (!hidden.contains(node.id) && node.stage != Stage.trash) {
           if (kids.isEmpty) {
-            if (node.stage != Stage.archived) total = 1;
-            if (node.stage == Stage.done) done = 1;
+            if (node.stage != Stage.archived) {
+              total = settings.weighted ? node.fields.minutes ?? 1 : 1;
+            }
+            if (node.stage == Stage.done) done = total;
           } else {
             for (final child in kids) {
               final pair = _progress[child.id]!;

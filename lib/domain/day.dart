@@ -1,27 +1,19 @@
 part of 'tasks.dart';
 
-enum Filter {
-  today,
-  week,
-  month,
-  start,
-  end,
-  due,
-  overdue,
-  unplanned,
-}
+enum Filter { today, week, month, start, end, due, overdue, unplanned }
 
 class DaySettings {
   const DaySettings({
     this.start = 5,
     this.scale = 100,
     this.showDue = true,
+    this.weighted = false,
     this.end = 5,
     this.weekStart = 1,
     this.zone = '',
   });
   final int start, end, weekStart, scale;
-  final bool showDue;
+  final bool showDue, weighted;
   final String zone;
   void validate() {
     if (![90, 100, 110, 120].contains(scale)) {

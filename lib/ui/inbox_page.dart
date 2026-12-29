@@ -21,6 +21,10 @@ import '../platform/style_pack.dart';
 import 'dart:math' as math;
 
 import '../platform/backup_files.dart';
+import '../platform/auto_backup.dart';
+import '../platform/lan_sync.dart';
+import '../storage/local_inbox.dart';
+import 'sync_panel.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +38,8 @@ import 'navigation.dart';
 import 'task_views.dart';
 import 'wallpaper_accent.dart';
 
+part 'mobile.dart';
+part 'advanced.dart';
 part 'actions.dart';
 part 'dashboard.dart';
 part 'backgrounds.dart';
@@ -45,6 +51,7 @@ part 'repeat_panel.dart';
 part 'execution.dart';
 part 'review.dart';
 
+final mobileProvider = Provider<bool>((_) => Platform.isAndroid);
 final styleDirectoryProvider = Provider<Directory>((_) => StylePack.location);
 final layoutFileProvider = Provider<File?>((_) => null);
 final backupFilesProvider = Provider<BackupFiles>((_) => const BackupFiles());
@@ -180,6 +187,9 @@ class _Workspace extends ConsumerStatefulWidget {
 
 class _WorkspaceState extends ConsumerState<_Workspace>
     with WidgetsBindingObserver {
+  late final bool mobile = ref.read(mobileProvider);
+  LanSync? lan;
+  AutoBackup? autoBackup;
   final notices = GlobalKey<ScaffoldMessengerState>();
   bool navCompact = false, completionSound = false;
 
@@ -263,7 +273,8 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       }
       pending = DayView(board, widget.clock()).alerts;
       final r = board.routine, before = old.board.routine;
-      if (r.key != before.key || r.enabled != before.enabled) {
+      if (mobile) syncAndroid(request: r.enabled && !before.enabled);
+      if (!mobile && (r.key != before.key || r.enabled != before.enabled)) {
         configureDesktop();
       }
       if (!r.enabled) delivered.clear();
@@ -283,6 +294,18 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   @override
   void initState() {
     super.initState();
+    if (widget.layoutFile case final file?) {
+      autoBackup = AutoBackup(
+        widget.store,
+        Directory('${file.parent.path}/auto-backups'),
+        widget.clock,
+      );
+      unawaited(autoBackup!.start());
+    }
+    if (widget.store case LocalInbox local) {
+      lan = LanSync(local, host: !mobile);
+      if (!localTest) unawaited(lan!.load());
+    }
     restorePanels();
     unawaited(syncAppearance(ref.read(_appearance)));
     loadPhotoAccent();
@@ -330,7 +353,15 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) setState(() {});
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(autoBackup?.check());
+    final now = widget.clock();
+    if (calendarDay(local(now.toUtc())) != day.today) {
+      extendRange(local(now.toUtc()));
+    }
+    pending = DayView(board, now).alerts;
+    if (mobile) syncAndroid();
+    setState(() {});
   }
 
   void shift(int delta) {
@@ -347,6 +378,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   Section section = Section.home;
   String? listId;
   Filter? filter;
+  String? savedId;
   String? selection;
   final collapsed = <String>{};
   final search = TextEditingController();
@@ -356,6 +388,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
   int childRequest = 0;
   (String, Stage)? docked;
   bool get canDock =>
+      !mobile &&
       MediaQuery.sizeOf(context).width >= 1100 &&
       (section == Section.tasks || section == Section.smart);
   void findAll() {
@@ -369,6 +402,8 @@ class _WorkspaceState extends ConsumerState<_Workspace>
 
   @override
   void dispose() {
+    lan?.dispose();
+    autoBackup?.dispose();
     timer.cancel();
     desktop.setMethodCallHandler(null);
     WidgetsBinding.instance.removeObserver(this);
@@ -390,6 +425,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     setState(() {
       docked = null;
       section = page;
+      savedId = null;
       filter = page == Section.smart ? Filter.values.byName(id!) : null;
       offset = 0;
       listId = filter == null ? id : null;
@@ -439,7 +475,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       height: math.max(40, MediaQuery.textScalerOf(context).scale(32)),
       child: Row(
         children: [
-          if (narrow)
+          if (narrow && !mobile)
             SizedBox(
               width: 40,
               child: DrawerButton(
@@ -503,9 +539,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       Section.review,
     ].contains(section);
     final width = MediaQuery.sizeOf(context).width;
-    final narrow = width < 760;
+    final narrow = mobile || width < 760;
     final archive = section == Section.projects;
-    final tasks = section == Section.tasks;
+    final saved = board.filters.where((f) => f.id == savedId).firstOrNull;
+    final tasks = section == Section.tasks && saved == null;
     final stage = switch (section) {
       Section.done => Stage.done,
       Section.archived => Stage.archived,
@@ -516,9 +553,11 @@ class _WorkspaceState extends ConsumerState<_Workspace>
     final rows = special
         ? <TreeRow>[]
         : board.rows(
-            matching: filter == null ? null : day.ids(filter!),
+            matching:
+                saved?.matches(day) ??
+                (filter == null ? null : day.ids(filter!)),
             listId: listId,
-            stage: stage,
+            stage: saved?.finished == true ? Stage.done : stage,
             historical: archive,
             query: query,
             collapsed: collapsed,
@@ -542,7 +581,9 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         )
         .toList();
     final overview = archive && listId == null;
-    final name = filter != null
+    final name = saved != null
+        ? saved.name
+        : filter != null
         ? filterNames[filter!.index]
         : board.lists[listId]?.name ??
               (tasks ? '总任务' : sectionNames[section.index]);
@@ -568,13 +609,19 @@ class _WorkspaceState extends ConsumerState<_Workspace>
       manage: manage,
     );
     final base = Theme.of(context);
-    return Theme(
+    final workspace = Theme(
       data: base.copyWith(
         colorScheme: base.colorScheme.copyWith(primary: pageAccent),
       ),
       child: Scaffold(
         key: scaffold,
-        drawer: narrow ? Drawer(width: 246, child: nav) : null,
+        bottomNavigationBar: mobile ? mobileBar() : null,
+        drawer: narrow
+            ? Drawer(
+                width: mobile ? 300 : 246,
+                child: mobile ? SafeArea(child: nav) : nav,
+              )
+            : null,
         body: CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.keyN, control: true):
@@ -624,7 +671,7 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                                         onPressed: () =>
                                             navigate(Section.projects, null),
                                       ),
-                                    if (section == Section.home)
+                                    if (section == Section.home && !mobile)
                                       IconButton(
                                         tooltip: showPlanner
                                             ? '隐藏今日日程'
@@ -642,10 +689,26 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                                           () => showPlanner = !showPlanner,
                                         ),
                                       ),
-                                    if (section == Section.home)
+                                    if (section == Section.home && mobile)
+                                      Text(
+                                        '${day.date.month}月${day.date.day}日',
+                                        style: backgroundLabel,
+                                      ),
+                                    if (section == Section.home && !mobile)
                                       Text(
                                         '${day.date.month}月${day.date.day}日  星期${"一二三四五六日"[day.date.weekday - 1]}',
                                         style: backgroundLabel,
+                                      ),
+                                    if (section == Section.tasks &&
+                                        store is LocalInbox)
+                                      IconButton(
+                                        tooltip: '组合筛选',
+                                        icon: Icon(
+                                          saved == null
+                                              ? Icons.filter_alt_outlined
+                                              : Icons.filter_alt,
+                                        ),
+                                        onPressed: chooseFilter,
                                       ),
                                     if (!special)
                                       IconButton(
@@ -835,7 +898,9 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                                 ),
                               ],
                               if (section == Section.home ||
-                                  (tasks && !searching))
+                                  (tasks &&
+                                      !searching &&
+                                      (!mobile || listId != null)))
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     top: 12,
@@ -843,6 +908,10 @@ class _WorkspaceState extends ConsumerState<_Workspace>
                                   ),
                                   child: Composer(
                                     key: ValueKey((section, listId, filter)),
+                                    autoFocus: !mobile,
+                                    hint: mobile && section == Section.home
+                                        ? '添加到今天'
+                                        : '添加任务',
                                     today: day.date,
                                     add: (title, due) async {
                                       if (section == Section.home) {
@@ -910,6 +979,12 @@ class _WorkspaceState extends ConsumerState<_Workspace>
         ),
       ),
     );
+    return mobile
+        ? ColoredBox(
+            color: context.canvas,
+            child: SafeArea(bottom: false, child: workspace),
+          )
+        : workspace;
   }
 
   Widget _projects(List<Project> projects) {

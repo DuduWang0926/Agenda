@@ -58,6 +58,7 @@ extension _Schedules on LocalInbox {
     Block e,
     bool sync, {
     bool generated = false,
+    String? generatedId,
     Appointment? previous,
   }) async {
     e.validate();
@@ -94,7 +95,7 @@ extension _Schedules on LocalInbox {
     }
     final time = _time;
     final row = Appointment(
-      id: e.id ?? newId(),
+      id: e.id ?? generatedId ?? newId(),
       createdUs: old?.createdUs ?? time,
       updatedUs: time,
       modifiedBy: _deviceId,

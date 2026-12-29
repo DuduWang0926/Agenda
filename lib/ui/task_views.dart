@@ -29,6 +29,7 @@ enum Command {
   restore('恢复', Icons.restore),
   delete('移入回收站', Icons.delete_outline),
   history('变更历史', Icons.history),
+  attachments('附件', Icons.attach_file),
   expand('任务详情', Icons.view_sidebar_outlined);
 
   const Command(this.label, this.icon);
@@ -59,6 +60,7 @@ List<Command> commands(Board board, TaskNode node) => [
   if (node.stage == Stage.trash || node.stage == Stage.archived)
     Command.restore,
   if (node.stage != Stage.trash) Command.work,
+  Command.attachments,
   Command.history,
   Command.expand,
   if (node.stage != Stage.trash && !board.lists[node.listId]!.archived)
@@ -284,7 +286,9 @@ class TaskRow extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: 5),
                       child: Text(
-                        progressLabel(p),
+                        board.settings.weighted
+                            ? '${(100 * p.$1 / p.$2).round()}%'
+                            : progressLabel(p),
                         style: TextStyle(
                           color: taskAccent,
                           fontWeight: FontWeight.bold,
@@ -671,7 +675,7 @@ class TaskDetail extends StatelessWidget {
                     ),
                   if (progress != null) ...[
                     Text(
-                      '子任务进度  ${progressLabel(progress)}',
+                      '子任务进度  ${progressLabel(progress)}${board.settings.weighted ? " 分钟" : ""}',
                       style: context.small,
                     ),
                     const SizedBox(height: 6),
@@ -837,6 +841,7 @@ class TaskDetail extends StatelessWidget {
                         button(Command.complete),
                         button(Command.archive),
                       ],
+                      button(Command.attachments),
                       button(Command.history),
                       if (commands(board, node).contains(Command.delete))
                         button(Command.delete),

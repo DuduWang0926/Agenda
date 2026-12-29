@@ -160,7 +160,9 @@ extension _Actions on _WorkspaceState {
             alignment: Alignment.centerRight,
             child: SizedBox(
               key: const ValueKey('task-panel'),
-              width: math.min(width * .9, (width * .42).clamp(380.0, 480.0)),
+              width: mobile
+                  ? width
+                  : math.min(width * .9, (width * .42).clamp(380.0, 480.0)),
               height: double.infinity,
               child: Material(
                 elevation: 16,
@@ -379,6 +381,8 @@ extension _Actions on _WorkspaceState {
           if (!ok || !mounted) return;
           await store.changeState(id, Transition.delete);
           notify('已移入回收站');
+        case Command.attachments:
+          await attachmentDialog(id);
         case Command.history:
           final history = await store.history(id);
           if (mounted) await showHistory(context, board, history, local);

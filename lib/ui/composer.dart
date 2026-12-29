@@ -8,12 +8,16 @@ class Composer extends StatefulWidget {
   const Composer({
     super.key,
     required this.today,
+    this.autoFocus = true,
+    this.hint = '添加任务',
     required this.add,
     required this.onSaved,
   });
 
   final Future<void> Function(TaskTitle, String?) add;
   final DateTime today;
+  final bool autoFocus;
+  final String hint;
   final VoidCallback onSaved;
 
   @override
@@ -81,7 +85,7 @@ class _ComposerState extends State<Composer> {
               child: TextField(
                 controller: controller,
                 focusNode: focus,
-                autofocus: true,
+                autofocus: widget.autoFocus,
                 readOnly: busy,
                 onSubmitted: (_) => submit(),
                 onChanged: (_) {
@@ -89,7 +93,7 @@ class _ComposerState extends State<Composer> {
                 },
                 style: TextStyle(fontSize: 15, color: context.ink),
                 decoration: InputDecoration(
-                  hintText: '添加任务',
+                  hintText: widget.hint,
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

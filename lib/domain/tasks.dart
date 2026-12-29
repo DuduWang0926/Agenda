@@ -3,6 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'inbox.dart';
 
 part 'tree.dart';
+part 'advanced.dart';
 part 'repeat.dart';
 part 'execution.dart';
 part 'day.dart';

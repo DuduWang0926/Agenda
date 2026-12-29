@@ -12,6 +12,8 @@ part 'schedule.dart';
 part 'backup.dart';
 part 'cycles.dart';
 part 'execution.dart';
+part 'sync.dart';
+part 'advanced.dart';
 
 extension on Task {
   TaskNode get node => TaskNode(
@@ -72,7 +74,11 @@ class _Snapshot {
     this.requirements = const {},
     this.efforts = const [],
     this.marks = const {},
+    this.filters = const [],
+    this.attachments = const [],
   });
+  final List<TaskFilter> filters;
+  final List<AttachmentInfo> attachments;
   final Routine routine;
   final Map<String, Set<String>> requirements;
   final List<Effort> efforts;
@@ -103,6 +109,8 @@ class _Snapshot {
     requirements: requirements,
     efforts: efforts,
     marks: marks,
+    filters: filters,
+    attachments: attachments,
     countdowns: events,
     blocks: blocks,
     calendars: calendars,
@@ -205,7 +213,12 @@ class LocalInbox implements TaskStore {
   @override
   Future<void> restore(String data) async {
     await _check(data);
-    final inbox = await db.transaction(() => _replace(_decode(data)));
+    final inbox = await db.transaction(() async {
+      final id = await _replace(_decode(data));
+      await db.customStatement('DELETE FROM sync_peers');
+      await db.customStatement('DELETE FROM lan_identity');
+      return id;
+    });
     _listId = inbox;
   }
 
@@ -255,6 +268,8 @@ class LocalInbox implements TaskStore {
     return _Snapshot(
       lists,
       series: series,
+      filters: await _filters(),
+      attachments: await _attachments(),
       routine: await _routine(),
       requirements: await _requirements(),
       efforts: [
@@ -299,6 +314,7 @@ class LocalInbox implements TaskStore {
               start: p.startDays,
               scale: p.scale,
               showDue: p.showDue,
+              weighted: p.weighted,
               end: p.endDays,
               weekStart: p.weekStart,
               zone: p.zone,
@@ -328,6 +344,8 @@ class LocalInbox implements TaskStore {
       .customSelect(
         'SELECT 1',
         readsFrom: {
+          db.savedFilters,
+          db.taskFiles,
           db.cycles,
           db.alarmMarks,
           db.routines,
@@ -408,6 +426,7 @@ class LocalInbox implements TaskStore {
       startDays: settings.start,
       scale: settings.scale,
       showDue: settings.showDue,
+      weighted: settings.weighted,
       endDays: settings.end,
       weekStart: settings.weekStart,
       zone: settings.zone,
@@ -773,6 +792,9 @@ class LocalInbox implements TaskStore {
         ),
       };
       await _save(t, updated);
+      if (action == Transition.complete || action == Transition.undo) {
+        await _completionChanged(t.id, action);
+      }
       if (schedule != null) {
         for (final e in schedule.linked(t.id)) {
           if (e.future(
